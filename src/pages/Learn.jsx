@@ -6,6 +6,7 @@ import { useAuth } from '../lib/auth'
 import { useContent } from '../lib/content'
 import { useSEO } from '../components/ui'
 import { videoEmbed } from '../lib/academy'
+import RatingsBox from '../components/Ratings'
 
 function LessonView({ lesson, onDone, busy }) {
   const v = videoEmbed(lesson.video_url)
@@ -275,6 +276,7 @@ export default function Learn() {
           {!d.locked && <>
             <QuizBox slug={slug} info={d.quiz} reload={load} />
             <ProjectBox key={d.project?.status} slug={slug} course={c} project={d.project} reload={load} />
+            <RatingsBox slug={slug} canRate={!d.locked} />
             <CertBox slug={slug} data={d} pay={pay} busy={busy} reload={load} user={user} content={content} />
             {payErr && <p role="alert" className="text-sm font-semibold text-red-600">{payErr}</p>}
           </>}

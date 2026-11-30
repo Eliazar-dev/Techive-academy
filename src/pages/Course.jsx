@@ -6,6 +6,7 @@ import { useAuth } from '../lib/auth'
 import { useSEO } from '../components/ui'
 import { priceLabel } from '../lib/academy'
 import NotFound from './NotFound'
+import RatingsBox from '../components/Ratings'
 
 export default function Course() {
   const { slug } = useParams()
@@ -58,6 +59,7 @@ export default function Course() {
           {c.next_course_slug && <p className="mt-5 border-t border-zinc-100 pt-4 text-sm text-zinc-600">Next step after this: <Link className="font-bold text-brand-blue" to={`/c/${c.next_course_slug}`}>advanced course →</Link></p>}
         </aside>
       </div>
+      <div className="mt-10"><RatingsBox slug={slug} compact /></div>
     </div>
   )
 }
