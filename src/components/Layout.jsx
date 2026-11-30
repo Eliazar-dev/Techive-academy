@@ -25,6 +25,7 @@ export default function Layout() {
           <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
             <NavLink to="/" end className={link}>Courses</NavLink>
             {user && <NavLink to="/dashboard" className={link}>My learning</NavLink>}
+            {user?.is_tutor && <NavLink to="/tutor" className={link}>Tutor</NavLink>}
             <NavLink to="/verify" className={link}>Verify certificate</NavLink>
             <a href={MAIN_SITE} className="rounded-full px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-100">Techive IT</a>
           </nav>
@@ -38,6 +39,7 @@ export default function Layout() {
           <div className="container-x flex flex-col gap-1 border-t border-zinc-200 pb-4 pt-3 md:hidden">
             <NavLink to="/" end className={link} onClick={() => setOpen(false)}>Courses</NavLink>
             {user && <NavLink to="/dashboard" className={link} onClick={() => setOpen(false)}>My learning</NavLink>}
+            {user?.is_tutor && <NavLink to="/tutor" className={link} onClick={() => setOpen(false)}>Tutor</NavLink>}
             <NavLink to="/verify" className={link} onClick={() => setOpen(false)}>Verify certificate</NavLink>
             {user ? <button onClick={out} className="btn-light mt-2">Log out</button> : (
               <div className="mt-2 grid grid-cols-2 gap-2"><Link to="/auth" className="btn-light" onClick={() => setOpen(false)}>Log in</Link><Link to="/auth?mode=signup" className="btn-grad" onClick={() => setOpen(false)}>Register free</Link></div>)}

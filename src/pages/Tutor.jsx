@@ -1,0 +1,186 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowLeft, Users, Video, ClipboardCheck, GraduationCap, ExternalLink } from 'lucide-react'
+import { api } from '../lib/api'
+
+const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-KE', { dateStyle: 'medium' }) + ' ' + new Date(d).toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit' }) : ''
+
+const TABS = [['students', 'Students'], ['sessions', 'Sessions'], ['submissions', 'Submissions'], ['quiz', 'Quiz scores']]
+
+function Students({ id }) {
+  const [d, setD] = useState(null)
+  useEffect(() => { api(`/tutor/courses/${id}/students/`).then(setD).catch(() => setD([])) }, [id])
+  if (!d) return <p className="text-sm text-zinc-500">Loading…</p>
+  return (
+    <div className="overflow-x-auto rounded-2xl border border-zinc-200 bg-white">
+      <table className="w-full text-sm">
+        <thead><tr className="border-b border-zinc-200 text-left text-xs uppercase tracking-wide text-zinc-500">
+          <th className="px-4 py-3">Student</th><th className="px-4 py-3">Contact</th><th className="px-4 py-3">Status</th>
+          <th className="px-4 py-3">Progress</th><th className="px-4 py-3">Best quiz</th><th className="px-4 py-3">Payment</th>
+        </tr></thead>
+        <tbody>
+          {d.map((s) => (
+            <tr key={s.id} className="border-b border-zinc-100 last:border-0">
+              <td className="px-4 py-3 font-semibold">{s.name}</td>
+              <td className="px-4 py-3 text-zinc-600">{s.email}{s.phone ? ` · ${s.phone}` : ''}</td>
+              <td className="px-4 py-3"><span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-semibold">{s.status}</span></td>
+              <td className="px-4 py-3"><div className="flex items-center gap-2"><div className="h-2 w-24 rounded-full bg-zinc-100"><div className="h-2 rounded-full bg-emerald-500" style={{ width: `${s.progress}%` }} /></div>{s.progress}%</div></td>
+              <td className="px-4 py-3">{s.best_quiz === null ? '—' : <span className={s.quiz_passed ? 'font-bold text-emerald-600' : 'text-red-600'}>{s.best_quiz}% {s.quiz_passed ? '✓' : ''}</span>}</td>
+              <td className="px-4 py-3"><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${s.payment_status === 'paid' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>{s.payment_status}</span></td>
+            </tr>
+          ))}
+          {!d.length && <tr><td colSpan="6" className="px-4 py-8 text-center text-zinc-500">No students yet.</td></tr>}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function Sessions({ id }) {
+  const [d, setD] = useState(null)
+  const [open, setOpen] = useState(null)
+  const [att, setAtt] = useState({})
+  useEffect(() => { api(`/tutor/courses/${id}/sessions/`).then(setD).catch(() => setD([])) }, [id])
+  const toggle = async (s) => {
+    if (open === s.id) return setOpen(null)
+    setOpen(s.id)
+    if (!att[s.id]) setAtt((a) => ({ ...a, [s.id]: undefined }))
+    try { const r = await api(`/tutor/sessions/${s.id}/attendance/`); setAtt((a) => ({ ...a, [s.id]: r })) } catch { setAtt((a) => ({ ...a, [s.id]: [] })) }
+  }
+  if (!d) return <p className="text-sm text-zinc-500">Loading…</p>
+  return (
+    <div className="space-y-3">
+      {d.map((s) => (
+        <div key={s.id} className="rounded-2xl border border-zinc-200 bg-white">
+          <button onClick={() => toggle(s)} className="flex w-full flex-wrap items-center justify-between gap-2 px-4 py-3 text-left">
+            <div><p className="font-bold">{s.title} {s.archived && <span className="ml-1 rounded bg-zinc-200 px-1.5 py-0.5 text-[10px] font-bold uppercase">archived</span>}</p>
+              <p className="text-xs text-zinc-500">{fmtDate(s.starts_at)}{s.recording_url ? ' · 🎥 recording' : ''}{s.has_notes_pdf ? ' · 📄 notes' : ''}</p></div>
+            <div className="text-right text-sm"><b>{s.verified}</b> verified · {s.checked_in} checked in · <b>{s.attendance_pct}%</b></div>
+          </button>
+          {open === s.id && (
+            <div className="border-t border-zinc-100 px-4 py-3">
+              {s.meet_url && <a href={s.meet_url} target="_blank" rel="noreferrer" className="mb-2 inline-flex items-center gap-1 text-sm font-semibold text-brand-blue">Join Meet <ExternalLink size={13} /></a>}
+              {att[s.id] === undefined && <p className="text-sm text-zinc-500">Loading attendance…</p>}
+              {Array.isArray(att[s.id]) && (
+                <table className="mt-2 w-full text-sm">
+                  <thead><tr className="text-left text-xs uppercase text-zinc-500"><th className="py-1">Student</th><th>Checked in</th><th>Verified</th></tr></thead>
+                  <tbody>{att[s.id].map((a) => (
+                    <tr key={a.id} className="border-t border-zinc-100"><td className="py-1.5 font-medium">{a.name}<span className="ml-1 text-xs text-zinc-400">{a.email}</span></td>
+                      <td className="text-zinc-600">{fmtDate(a.checked_in_at)}</td>
+                      <td>{a.verified ? <span className="font-bold text-emerald-600">✓</span> : <span className="text-zinc-400">pending</span>}</td></tr>))}
+                    {!att[s.id].length && <tr><td colSpan="3" className="py-3 text-center text-zinc-500">No check-ins yet.</td></tr>}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          )}
+        </div>
+      ))}
+      {!d.length && <p className="rounded-2xl border border-zinc-200 bg-white p-6 text-center text-zinc-500">No sessions yet.</p>}
+    </div>
+  )
+}
+
+function Submissions({ id }) {
+  const [d, setD] = useState(null)
+  const [status, setStatus] = useState('')
+  const [fb, setFb] = useState({})
+  const load = () => api(`/tutor/submissions/?course=${id}${status ? `&status=${status}` : ''}`).then(setD).catch(() => setD([]))
+  useEffect(() => { load() }, [id, status]) // eslint-disable-line react-hooks/exhaustive-deps
+  const act = async (p, patch) => { await api(`/tutor/submissions/${p.id}/`, { method: 'PATCH', body: patch }); load() }
+  if (!d) return <p className="text-sm text-zinc-500">Loading…</p>
+  return (
+    <div className="space-y-3">
+      <select value={status} onChange={(e) => setStatus(e.target.value)} className="rounded-lg border border-zinc-300 px-3 py-2 text-sm">
+        <option value="">All submissions</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="changes">Needs changes</option>
+      </select>
+      {d.map((p) => (
+        <div key={p.id} className="rounded-2xl border border-zinc-200 bg-white p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-bold">{p.name} <span className="text-sm font-normal text-zinc-500">· {p.course} · {p.email}</span></p>
+            <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${p.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : p.status === 'changes' ? 'bg-amber-100 text-amber-700' : 'bg-zinc-100 text-zinc-600'}`}>{p.status}</span>
+          </div>
+          {p.link && <a href={p.link} target="_blank" rel="noreferrer" className="mt-1 inline-block text-sm font-semibold text-brand-blue">View submission ↗</a>}
+          {p.notes && <p className="mt-2 whitespace-pre-line text-sm text-zinc-600">{p.notes}</p>}
+          <div className="mt-3 flex flex-wrap gap-2">
+            <input className="input flex-1 !py-1.5 text-sm" placeholder="Feedback for student…" value={fb[p.id] ?? p.feedback ?? ''} onChange={(e) => setFb((f) => ({ ...f, [p.id]: e.target.value }))} />
+            <button onClick={() => act(p, { status: 'approved', feedback: fb[p.id] ?? p.feedback })} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-bold text-white">Approve</button>
+            <button onClick={() => act(p, { status: 'changes', feedback: fb[p.id] ?? p.feedback })} className="rounded-lg bg-amber-500 px-3 py-1.5 text-sm font-bold text-white">Request changes</button>
+          </div>
+        </div>
+      ))}
+      {!d.length && <p className="rounded-2xl border border-zinc-200 bg-white p-6 text-center text-zinc-500">No submissions.</p>}
+    </div>
+  )
+}
+
+function Quiz({ id }) {
+  const [d, setD] = useState(null)
+  useEffect(() => { api(`/tutor/courses/${id}/quiz-attempts/`).then(setD).catch(() => setD([])) }, [id])
+  if (!d) return <p className="text-sm text-zinc-500">Loading…</p>
+  return (
+    <div className="overflow-x-auto rounded-2xl border border-zinc-200 bg-white">
+      <table className="w-full text-sm">
+        <thead><tr className="border-b border-zinc-200 text-left text-xs uppercase tracking-wide text-zinc-500">
+          <th className="px-4 py-3">Student</th><th className="px-4 py-3">Score</th><th className="px-4 py-3">Result</th><th className="px-4 py-3">Date</th>
+        </tr></thead>
+        <tbody>
+          {d.map((q) => (
+            <tr key={q.id} className="border-b border-zinc-100 last:border-0">
+              <td className="px-4 py-3"><p className="font-semibold">{q.name}</p><p className="text-xs text-zinc-500">{q.email}</p></td>
+              <td className="px-4 py-3 font-bold">{q.score}%</td>
+              <td className="px-4 py-3"><span className={`rounded-full px-2 py-0.5 text-xs font-bold ${q.passed ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>{q.passed ? 'Passed' : 'Failed'}</span></td>
+              <td className="px-4 py-3 text-zinc-500">{fmtDate(q.created_at)}</td>
+            </tr>
+          ))}
+          {!d.length && <tr><td colSpan="4" className="px-4 py-8 text-center text-zinc-500">No quiz attempts yet.</td></tr>}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+export default function Tutor() {
+  const [courses, setCourses] = useState(null)
+  const [sel, setSel] = useState(null)
+  const [tab, setTab] = useState('students')
+  useEffect(() => { api('/tutor/courses/').then(setCourses).catch(() => setCourses([])) }, [])
+  if (!courses) return <div className="container-x py-24"><div className="h-40 animate-pulse rounded-2xl bg-zinc-200" /></div>
+  if (!courses.length) return (
+    <div className="container-x py-24 text-center">
+      <GraduationCap className="mx-auto text-zinc-300" size={48} />
+      <h1 className="mt-4 text-2xl font-extrabold">No courses assigned</h1>
+      <p className="mt-2 text-zinc-500">Ask the admin to assign you as tutor on a course.</p>
+    </div>
+  )
+  const c = courses.find((x) => x.id === sel) || courses[0]
+  return (
+    <div className="container-x py-10">
+      <Link to="/dashboard" className="inline-flex items-center gap-1 text-sm font-semibold text-zinc-500 hover:text-ink"><ArrowLeft size={16} /> My learning</Link>
+      <h1 className="mt-4 text-3xl font-extrabold">Tutor dashboard</h1>
+      <div className="mt-6 flex flex-wrap gap-2">
+        {courses.map((x) => (
+          <button key={x.id} onClick={() => { setSel(x.id); setTab('students') }}
+            className={`rounded-xl border px-4 py-3 text-left transition ${c.id === x.id ? 'border-brand-blue bg-blue-50' : 'border-zinc-200 bg-white hover:border-zinc-300'}`}>
+            <p className="font-bold">{x.name}</p>
+            <p className="text-xs text-zinc-500">{x.students} students · {x.pending_submissions} pending submissions</p>
+          </button>
+        ))}
+      </div>
+      <div className="mt-6 flex gap-1 overflow-x-auto rounded-xl bg-zinc-100 p-1">
+        {TABS.map(([k, l], i) => {
+          const Icon = [Users, Users, Video, ClipboardCheck, GraduationCap][i]
+          return <button key={k} onClick={() => setTab(k)} className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-bold ${tab === k ? 'bg-white shadow' : 'text-zinc-500'}`}>
+            <Icon size={15} /> {l}
+          </button>
+        })}
+      </div>
+      <div className="mt-4">
+        {tab === 'students' && <Students id={c.id} />}
+        {tab === 'sessions' && <Sessions id={c.id} />}
+        {tab === 'submissions' && <Submissions id={c.id} />}
+        {tab === 'quiz' && <Quiz id={c.id} />}
+      </div>
+    </div>
+  )
+}
