@@ -27,7 +27,7 @@ export default function App() {
           <Route path="c/:slug" element={<Course />} />
           <Route path="dashboard" element={<RequireAuth><Dashboard /></RequireAuth>} />
           <Route path="learn/:slug" element={<RequireAuth><Learn /></RequireAuth>} />
-          <Route path="tutor" element={<RequireAuth><Tutor /></RequireAuth>} />
+          <Route path="tutor" element={<Tutor />} />
           <Route path="pay/return" element={<RequireAuth><PayReturn /></RequireAuth>} />
           <Route path="verify" element={<Verify />} />
           <Route path="verify/:code" element={<Verify />} />

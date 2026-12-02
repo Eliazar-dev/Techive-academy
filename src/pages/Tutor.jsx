@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, Users, Video, ClipboardCheck, GraduationCap, ExternalLink } from 'lucide-react'
 import { api } from '../lib/api'
+import { useAuth } from '../lib/auth'
 
 const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-KE', { dateStyle: 'medium' }) + ' ' + new Date(d).toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit' }) : ''
 
@@ -140,11 +141,40 @@ function Quiz({ id }) {
   )
 }
 
+function TutorLogin() {
+  const { login } = useAuth()
+  const [f, setF] = useState({ email: '', password: '', remember: true })
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const submit = async (e) => {
+    e.preventDefault(); setBusy(true); setErr('')
+    try { const r = await api('/auth/tutor-login/', { method: 'POST', body: { email: f.email, password: f.password, remember: f.remember } }); login(r, f.remember) }
+    catch (x) { setErr(x.data?.detail || x.message) } finally { setBusy(false) }
+  }
+  return (
+    <div className="container-x flex min-h-[60vh] items-center justify-center py-16">
+      <form onSubmit={submit} className="w-full max-w-sm rounded-3xl border border-zinc-200 bg-white p-8 shadow-xl">
+        <GraduationCap className="text-brand-blue" size={40} />
+        <h1 className="mt-3 text-2xl font-extrabold">Tutor login</h1>
+        <p className="mt-1 text-sm text-zinc-500">For assigned tutors and staff only.</p>
+        <label className="mt-5 block text-sm font-medium">Email<input type="email" required className="input mt-1" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
+        <label className="mt-3 block text-sm font-medium">Password<input type="password" required className="input mt-1" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></label>
+        <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={f.remember} onChange={(e) => setF({ ...f, remember: e.target.checked })} className="h-4 w-4 accent-ink" />Remember me</label>
+        {err && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{err}</p>}
+        <button disabled={busy} className="btn-grad mt-5 w-full">{busy ? 'Signing in…' : 'Sign in'}</button>
+      </form>
+    </div>
+  )
+}
+
 export default function Tutor() {
+  const { user, ready } = useAuth()
   const [courses, setCourses] = useState(null)
   const [sel, setSel] = useState(null)
   const [tab, setTab] = useState('students')
-  useEffect(() => { api('/tutor/courses/').then(setCourses).catch(() => setCourses([])) }, [])
+  useEffect(() => { if (user) api('/tutor/courses/').then(setCourses).catch(() => setCourses([])) }, [user])
+  if (!ready) return <div className="container-x py-24"><div className="h-40 animate-pulse rounded-2xl bg-zinc-200" /></div>
+  if (!user) return <TutorLogin />
   if (!courses) return <div className="container-x py-24"><div className="h-40 animate-pulse rounded-2xl bg-zinc-200" /></div>
   if (!courses.length) return (
     <div className="container-x py-24 text-center">
