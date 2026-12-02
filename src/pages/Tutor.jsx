@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Users, Video, ClipboardCheck, GraduationCap, ExternalLink } from 'lucide-react'
+import { ArrowLeft, Users, Video, ClipboardCheck, GraduationCap, ExternalLink, MessageCircle } from 'lucide-react'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 
 const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-KE', { dateStyle: 'medium' }) + ' ' + new Date(d).toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit' }) : ''
 
-const TABS = [['students', 'Students'], ['sessions', 'Sessions'], ['submissions', 'Submissions'], ['quiz', 'Quiz scores']]
+const TABS = [['students', 'Students'], ['sessions', 'Sessions'], ['submissions', 'Submissions'], ['quiz', 'Quiz scores'], ['qa', 'Q&A & posts']]
 
 function Students({ id }) {
   const [d, setD] = useState(null)
@@ -167,6 +167,57 @@ function TutorLogin() {
   )
 }
 
+function QandA({ id }) {
+  const [comments, setComments] = useState(null)
+  const [ann, setAnn] = useState({ title: '', body: '', pinned: false })
+  const [fb, setFb] = useState({})
+  const [msg, setMsg] = useState('')
+  const load = () => api(`/tutor/courses/${id}/comments/`).then(setComments).catch(() => setComments([]))
+  useEffect(() => { load() }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
+  const postAnn = async (e) => {
+    e.preventDefault(); setMsg('')
+    try { await api(`/tutor/courses/${id}/announcements/`, { method: 'POST', body: ann }); setAnn({ title: '', body: '', pinned: false }); setMsg('Announcement posted ✔'); load() }
+    catch (x) { setMsg(x.message) }
+  }
+  const reply = async (c) => {
+    const body = (fb[c.id] || '').trim(); if (!body) return
+    try { await api(`/academy/lessons/${c.lesson_id}/comments/`, { method: 'POST', body: { body, parent: c.id } }); setFb((f) => ({ ...f, [c.id]: '' })); load() }
+    catch (x) { alert(x.message) }
+  }
+  return (
+    <div className="space-y-4">
+      <form onSubmit={postAnn} className="rounded-2xl border border-zinc-200 bg-white p-4">
+        <p className="font-bold">📣 New announcement</p>
+        <p className="mt-0.5 text-xs text-zinc-500">Shown at the top of every student's course page.</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <input required className="input flex-1 !py-2 text-sm" placeholder="Title (e.g. Class moved to Friday)" value={ann.title} onChange={(e) => setAnn({ ...ann, title: e.target.value })} />
+          <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={ann.pinned} onChange={(e) => setAnn({ ...ann, pinned: e.target.checked })} className="accent-ink" />Pin</label>
+        </div>
+        <textarea required rows={2} className="input mt-2 text-sm" placeholder="Message to students…" value={ann.body} onChange={(e) => setAnn({ ...ann, body: e.target.value })} />
+        {msg && <p className="mt-1 text-sm font-semibold text-emerald-600">{msg}</p>}
+        <button className="btn-dark mt-2 !px-4 !py-2 text-sm">Post announcement</button>
+      </form>
+      <div className="rounded-2xl border border-zinc-200 bg-white p-4">
+        <p className="font-bold">💬 Lesson questions</p>
+        {!comments && <p className="mt-2 text-sm text-zinc-500">Loading…</p>}
+        {comments?.length === 0 && <p className="mt-2 text-sm text-zinc-500">No comments yet.</p>}
+        <ul className="mt-2 divide-y divide-zinc-100">
+          {comments?.map((c) => (
+            <li key={c.id} className="py-3">
+              <p className="text-xs text-zinc-400">{c.lesson_title} · {new Date(c.date).toLocaleDateString('en-KE', { dateStyle: 'medium' })}</p>
+              <p className="mt-0.5 text-sm"><b>{c.name}{c.is_tutor ? ' · Tutor' : ''}:</b> {c.body}</p>
+              <div className="mt-1.5 flex gap-2">
+                <input className="input flex-1 !py-1 text-xs" placeholder="Reply as tutor…" value={fb[c.id] || ''} onChange={(e) => setFb((f) => ({ ...f, [c.id]: e.target.value }))} />
+                <button onClick={() => reply(c)} className="rounded-lg bg-brand-blue px-3 py-1 text-xs font-bold text-white">Reply</button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  )
+}
+
 export default function Tutor() {
   const { user, ready } = useAuth()
   const [courses, setCourses] = useState(null)
@@ -199,7 +250,7 @@ export default function Tutor() {
       </div>
       <div className="mt-6 flex gap-1 overflow-x-auto rounded-xl bg-zinc-100 p-1">
         {TABS.map(([k, l], i) => {
-          const Icon = [Users, Users, Video, ClipboardCheck, GraduationCap][i]
+          const Icon = [Users, Users, Video, ClipboardCheck, MessageCircle][i]
           return <button key={k} onClick={() => setTab(k)} className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-bold ${tab === k ? 'bg-white shadow' : 'text-zinc-500'}`}>
             <Icon size={15} /> {l}
           </button>
@@ -210,6 +261,7 @@ export default function Tutor() {
         {tab === 'sessions' && <Sessions id={c.id} />}
         {tab === 'submissions' && <Submissions id={c.id} />}
         {tab === 'quiz' && <Quiz id={c.id} />}
+        {tab === 'qa' && <QandA id={c.id} />}
       </div>
     </div>
   )

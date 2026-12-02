@@ -8,6 +8,46 @@ import { useSEO } from '../components/ui'
 import { videoEmbed } from '../lib/academy'
 import RatingsBox from '../components/Ratings'
 
+function LessonComments({ lessonId }) {
+  const [items, setItems] = useState(null)
+  const [body, setBody] = useState('')
+  const [replyTo, setReplyTo] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const load = () => api(`/academy/lessons/${lessonId}/comments/`).then(setItems).catch(() => setItems([]))
+  useEffect(() => { setItems(null); setReplyTo(null); load() }, [lessonId]) // eslint-disable-line react-hooks/exhaustive-deps
+  const post = async (e, parent = null) => {
+    e.preventDefault(); if (!body.trim()) return
+    setBusy(true); setErr('')
+    try { await api(`/academy/lessons/${lessonId}/comments/`, { method: 'POST', body: { body, parent } }); setBody(''); setReplyTo(null); load() }
+    catch (x) { setErr(x.message) } finally { setBusy(false) }
+  }
+  const fmtD = (d) => new Date(d).toLocaleDateString('en-KE', { dateStyle: 'medium' })
+  const Row = ({ c, isReply = false }) => (
+    <div className={isReply ? 'ml-6 mt-2 border-l-2 border-zinc-200 pl-3' : 'mt-3'}>
+      <p className="text-xs text-zinc-400">{fmtD(c.date)}</p>
+      <p className="mt-0.5 whitespace-pre-wrap text-sm text-zinc-700"><b className={c.is_tutor ? 'text-brand-blue' : ''}>{c.name}{c.is_tutor ? ' · Tutor' : ''}:</b> {c.body}</p>
+      {!isReply && <button onClick={() => { setReplyTo(c); setBody('') }} className="mt-0.5 text-xs font-semibold text-brand-blue hover:underline">Reply</button>}
+    </div>
+  )
+  return (
+    <div className="mt-6 border-t border-zinc-100 pt-4">
+      <h4 className="text-sm font-extrabold uppercase tracking-widest text-zinc-500">Discussion ({items?.length ?? '…'})</h4>
+      {items === null && <p className="mt-2 text-sm text-zinc-400">Loading…</p>}
+      {items?.length === 0 && <p className="mt-2 text-sm text-zinc-500">No questions yet — ask the first one.</p>}
+      {items?.map((c) => <div key={c.id}><Row c={c} />{c.replies?.map((r) => <Row key={r.id} c={r} isReply />)}</div>)}
+      <form onSubmit={(e) => post(e, replyTo?.id || null)} className="mt-3">
+        {replyTo && <p className="mb-1 text-xs text-zinc-500">Replying to <b>{replyTo.name}</b> <button type="button" onClick={() => setReplyTo(null)} className="font-bold text-red-500">✕</button></p>}
+        <div className="flex gap-2">
+          <input className="input !py-2 text-sm" placeholder="Ask a question or comment…" value={body} onChange={(e) => setBody(e.target.value)} maxLength={1000} />
+          <button disabled={busy || !body.trim()} className="btn-dark shrink-0 !px-4 !py-2 text-sm">{busy ? '…' : 'Post'}</button>
+        </div>
+        {err && <p className="mt-1 text-xs text-red-600">{err}</p>}
+      </form>
+    </div>
+  )
+}
+
 function LessonView({ lesson, onDone, busy }) {
   const v = videoEmbed(lesson.video_url)
   return (
@@ -18,7 +58,16 @@ function LessonView({ lesson, onDone, busy }) {
       {v?.type === 'link' && <a href={v.src} target="_blank" rel="noreferrer" className="btn-light mt-4"><ExternalLink size={16} />Open video</a>}
       {lesson.body && <p className="mt-4 whitespace-pre-wrap leading-relaxed text-zinc-700">{lesson.body}</p>}
       {lesson.file_url && <a href={lesson.file_url} target="_blank" rel="noreferrer" className="btn-light mt-4"><Download size={16} />Download notes</a>}
+      {lesson.resources?.length > 0 && (
+        <div className="mt-4">
+          <p className="text-sm font-bold uppercase tracking-widest text-zinc-400">Resources</p>
+          <ul className="mt-2 space-y-1.5">{lesson.resources.map((r) => (
+            <li key={r.id}><a href={r.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-blue hover:underline"><Download size={14} />{r.title}</a></li>))}
+          </ul>
+        </div>
+      )}
       <div className="mt-6">{lesson.done ? <p className="font-semibold text-emerald-600">✔ Completed</p> : <button onClick={onDone} disabled={busy} className="btn-grad">{busy ? 'Saving…' : 'Mark as complete'}</button>}</div>
+      <LessonComments lessonId={lesson.id} />
     </div>
   )
 }
@@ -52,6 +101,28 @@ async function downloadFile(path, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 60000)
 }
 
+function QuizReviewPanel({ attemptId, onClose }) {
+  const [d, setD] = useState(null)
+  const [err, setErr] = useState('')
+  useEffect(() => { api(`/academy/quiz-attempts/${attemptId}/review/`).then(setD).catch((e) => setErr(e.message)) }, [attemptId])
+  if (err) return <p className="mt-3 text-sm text-red-600">{err}</p>
+  if (!d) return <p className="mt-3 text-sm text-zinc-500">Loading review…</p>
+  return (
+    <div className="mt-4 rounded-xl border border-zinc-200 bg-zinc-50 p-4">
+      <div className="flex items-center justify-between"><p className="font-extrabold">Attempt review — {d.score}% {d.passed ? '✔' : ''}</p><button onClick={onClose} className="text-sm font-semibold text-zinc-500 hover:text-ink">Close ✕</button></div>
+      <ul className="mt-3 space-y-3">
+        {d.questions.map((q, i) => (
+          <li key={q.id} className={`rounded-xl p-3 text-sm ${q.is_correct ? 'bg-emerald-50' : 'bg-red-50'}`}>
+            <p className="font-bold">{i + 1}. {q.text}</p>
+            <p className="mt-1">Your answer: <b>{q.chosen === null ? '—' : q.options[q.chosen]}</b> {q.is_correct ? <span className="text-emerald-600">✔</span> : <span className="text-red-600">✘</span>}</p>
+            {!q.is_correct && <p className="text-emerald-700">Correct: <b>{q.options[q.correct]}</b></p>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 function QuizBox({ slug, info, reload }) {
   const [qs, setQs] = useState(null)
   const [ans, setAns] = useState({})
@@ -59,6 +130,7 @@ function QuizBox({ slug, info, reload }) {
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const [left, setLeft] = useState(null)
+  const [reviewId, setReviewId] = useState(null)
   const submitRef = useRef(null)
   const exhausted = info.max_attempts != null && info.attempts_used >= info.max_attempts
   if (!info.count) return null
@@ -98,7 +170,20 @@ function QuizBox({ slug, info, reload }) {
         </div>
       )}
       {err && <p role="alert" className="mt-3 text-sm text-red-600">{err}</p>}
-      {res && <p className={`mt-4 rounded-xl p-4 font-bold ${res.passed ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}>{res.passed ? `Passed! ${res.score}%` : `You scored ${res.score}%. Review the lessons and try again.`}</p>}
+      {res && <div className={`mt-4 rounded-xl p-4 font-bold ${res.passed ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}>{res.passed ? `Passed! ${res.score}%` : `You scored ${res.score}%. Review the lessons and try again.`}
+        {res.attempt_id && <button onClick={() => setReviewId(res.attempt_id)} className="ml-3 text-sm font-semibold underline">Review answers</button>}</div>}
+      {reviewId && <QuizReviewPanel attemptId={reviewId} onClose={() => setReviewId(null)} />}
+      {info.attempts?.length > 0 && !qs && (
+        <div className="mt-4">
+          <p className="text-xs font-bold uppercase tracking-widest text-zinc-400">Past attempts</p>
+          <ul className="mt-1 space-y-1">{info.attempts.map((a) => (
+            <li key={a.id} className="flex items-center justify-between text-sm">
+              <span className="text-zinc-500">{new Date(a.date).toLocaleDateString('en-KE', { dateStyle: 'medium' })} — <b className={a.passed ? 'text-emerald-600' : 'text-red-600'}>{a.score}%</b></span>
+              <button onClick={() => setReviewId(a.id)} className="text-xs font-semibold text-brand-blue hover:underline">Review</button>
+            </li>))}
+          </ul>
+        </div>
+      )}
       {exhausted && <p className="mt-4 rounded-xl bg-zinc-100 p-4 text-sm font-semibold text-zinc-600">You have used all your quiz attempts for this course.</p>}
       {!qs && !exhausted && <button onClick={start} className="btn-dark mt-4">{info.best === null ? 'Start quiz' : 'Retake quiz'}</button>}
       {qs && (
@@ -231,6 +316,18 @@ export default function Learn() {
       <Link to="/dashboard" className="text-sm font-semibold text-zinc-500 hover:text-ink">← My learning</Link>
       <h1 className="mt-3 text-3xl font-extrabold">{c.name}</h1>
       <div className="mt-4 max-w-md"><div className="h-2 overflow-hidden rounded-full bg-zinc-200"><div className="h-full rounded-full bg-brand-grad" style={{ width: `${d.registration.progress}%` }} /></div><p className="mt-1 text-sm text-zinc-600">{d.registration.progress}% complete</p></div>
+
+      {d.announcements?.length > 0 && (
+        <section className="mt-6 space-y-3">
+          {d.announcements.map((a) => (
+            <div key={a.id} className={`rounded-2xl border p-5 ${a.pinned ? 'border-amber-300 bg-amber-50' : 'border-zinc-200 bg-white'}`}>
+              <p className="flex items-center gap-2 font-extrabold">{a.pinned && <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">Pinned</span>}{a.title}</p>
+              <p className="mt-1 whitespace-pre-line text-sm text-zinc-700">{a.body}</p>
+              <p className="mt-2 text-xs text-zinc-400">{a.author_name} · {new Date(a.created_at).toLocaleDateString('en-KE', { dateStyle: 'medium' })}</p>
+            </div>
+          ))}
+        </section>
+      )}
 
       {d.locked && (
         <div className="mt-8 rounded-2xl border border-violet-200 bg-violet-50 p-6">
