@@ -62,7 +62,13 @@ function LessonView({ lesson, onDone, busy }) {
         <div className="mt-4">
           <p className="text-sm font-bold uppercase tracking-widest text-zinc-400">Resources</p>
           <ul className="mt-2 space-y-1.5">{lesson.resources.map((r) => (
-            <li key={r.id}><a href={r.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-blue hover:underline"><Download size={14} />{r.title}</a></li>))}
+            <li key={r.id} className="flex items-center gap-2">
+              {r.has_pdf ? (
+                <button onClick={() => downloadFile(`/academy/resources/${r.id}/pdf/`, `${r.title}.pdf`)} className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-blue hover:underline"><Download size={14} />{r.title}</button>
+              ) : r.url ? (
+                <a href={r.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-blue hover:underline"><Download size={14} />{r.title}</a>
+              ) : null}
+            </li>))}
           </ul>
         </div>
       )}
