@@ -65,8 +65,6 @@ function LessonView({ lesson, onDone, busy }) {
             <li key={r.id} className="flex items-center gap-2">
               {r.has_pdf ? (
                 <button onClick={() => downloadFile(`/academy/resources/${r.id}/pdf/`, `${r.title}.pdf`)} className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-blue hover:underline"><Download size={14} />{r.title}</button>
-              ) : r.url ? (
-                <a href={r.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-blue hover:underline"><Download size={14} />{r.title}</a>
               ) : null}
             </li>))}
           </ul>
