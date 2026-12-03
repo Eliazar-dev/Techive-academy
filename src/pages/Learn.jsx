@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { CheckCircle2, Circle, Lock, Video, FileText, Download, Award, ExternalLink, Printer } from 'lucide-react'
+import { CheckCircle2, Circle, Lock, Video, FileText, Download, Award, ExternalLink, Printer, MessageCircle, Send, Reply, X } from 'lucide-react'
 import { api, tokens } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useContent } from '../lib/content'
@@ -22,27 +22,76 @@ function LessonComments({ lessonId }) {
     try { await api(`/academy/lessons/${lessonId}/comments/`, { method: 'POST', body: { body, parent } }); setBody(''); setReplyTo(null); load() }
     catch (x) { setErr(x.message) } finally { setBusy(false) }
   }
-  const fmtD = (d) => new Date(d).toLocaleDateString('en-KE', { dateStyle: 'medium' })
+  const fmtD = (d) => {
+    const date = new Date(d)
+    const now = new Date()
+    const isToday = date.toDateString() === now.toDateString()
+    const time = date.toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit' })
+    return isToday ? time : date.toLocaleDateString('en-KE', { month: 'short', day: 'numeric' }) + ' ' + time
+  }
   const Row = ({ c, isReply = false }) => (
-    <div className={isReply ? 'ml-6 mt-2 border-l-2 border-zinc-200 pl-3' : 'mt-3'}>
-      <p className="text-xs text-zinc-400">{fmtD(c.date)}</p>
-      <p className="mt-0.5 whitespace-pre-wrap text-sm text-zinc-700"><b className={c.is_tutor ? 'text-brand-blue' : ''}>{c.name}{c.is_tutor ? ' · Tutor' : ''}:</b> {c.body}</p>
-      {!isReply && <button onClick={() => { setReplyTo(c); setBody('') }} className="mt-0.5 text-xs font-semibold text-brand-blue hover:underline">Reply</button>}
+    <div className={isReply ? 'ml-8 mt-2' : 'mt-4'}>
+      <div className={`flex gap-3 ${isReply ? '' : ''}`}>
+        <div className={`flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold ${c.is_tutor ? 'bg-brand-blue text-white' : 'bg-emerald-500 text-white'}`}>
+          {c.name.charAt(0).toUpperCase()}
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-baseline gap-2">
+            <span className={`font-semibold text-sm ${c.is_tutor ? 'text-brand-blue' : 'text-zinc-800'}`}>{c.name}</span>
+            {c.is_tutor && <span className="text-[10px] font-bold uppercase tracking-wider bg-brand-blue/10 text-brand-blue px-1.5 py-0.5 rounded">Tutor</span>}
+            <span className="text-xs text-zinc-400">{fmtD(c.date)}</span>
+          </div>
+          <div className={`mt-1.5 rounded-2xl px-4 py-2.5 ${c.is_tutor ? 'bg-blue-50 text-zinc-800' : 'bg-emerald-50 text-zinc-800'}`}>
+            <p className="whitespace-pre-wrap text-sm leading-relaxed">{c.body}</p>
+          </div>
+          {!isReply && (
+            <button onClick={() => { setReplyTo(c); setBody(''); document.getElementById('comment-input')?.focus() }} className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-zinc-500 hover:text-brand-blue transition">
+              <Reply size={12} /> Reply
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   )
   return (
-    <div className="mt-6 border-t border-zinc-100 pt-4">
-      <h4 className="text-sm font-extrabold uppercase tracking-widest text-zinc-500">Discussion ({items?.length ?? '…'})</h4>
-      {items === null && <p className="mt-2 text-sm text-zinc-400">Loading…</p>}
-      {items?.length === 0 && <p className="mt-2 text-sm text-zinc-500">No questions yet — ask the first one.</p>}
-      {items?.map((c) => <div key={c.id}><Row c={c} />{c.replies?.map((r) => <Row key={r.id} c={r} isReply />)}</div>)}
-      <form onSubmit={(e) => post(e, replyTo?.id || null)} className="mt-3">
-        {replyTo && <p className="mb-1 text-xs text-zinc-500">Replying to <b>{replyTo.name}</b> <button type="button" onClick={() => setReplyTo(null)} className="font-bold text-red-500">✕</button></p>}
-        <div className="flex gap-2">
-          <input className="input !py-2 text-sm" placeholder="Ask a question or comment…" value={body} onChange={(e) => setBody(e.target.value)} maxLength={1000} />
-          <button disabled={busy || !body.trim()} className="btn-dark shrink-0 !px-4 !py-2 text-sm">{busy ? '…' : 'Post'}</button>
+    <div className="mt-8 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
+      <div className="flex items-center gap-2 mb-6">
+        <MessageCircle className="text-brand-blue" size={20} />
+        <h4 className="text-lg font-bold text-zinc-800">Discussion</h4>
+        <span className="ml-auto text-xs font-semibold text-zinc-400 bg-zinc-100 px-2 py-1 rounded-full">{items?.length ?? '…'} messages</span>
+      </div>
+      {items === null && <p className="text-sm text-zinc-400">Loading discussion…</p>}
+      {items?.length === 0 && (
+        <div className="text-center py-8">
+          <MessageCircle className="mx-auto mb-2 text-zinc-300" size={32} />
+          <p className="text-sm text-zinc-500">No questions yet — start the discussion!</p>
         </div>
-        {err && <p className="mt-1 text-xs text-red-600">{err}</p>}
+      )}
+      <div className="space-y-1">
+        {items?.map((c) => <div key={c.id}><Row c={c} />{c.replies?.map((r) => <Row key={r.id} c={r} isReply />)}</div>)}
+      </div>
+      <form onSubmit={(e) => post(e, replyTo?.id || null)} className="mt-6 pt-4 border-t border-zinc-100">
+        {replyTo && (
+          <div className="mb-3 flex items-center gap-2 bg-zinc-50 rounded-lg px-3 py-2">
+            <Reply size={14} className="text-zinc-400" />
+            <span className="text-xs text-zinc-600">Replying to <b>{replyTo.name}</b></span>
+            <button type="button" onClick={() => setReplyTo(null)} className="ml-auto text-zinc-400 hover:text-red-500"><X size={14} /></button>
+          </div>
+        )}
+        <div className="flex gap-3">
+          <input
+            id="comment-input"
+            className="input flex-1 !py-3 text-sm"
+            placeholder={replyTo ? 'Write your reply…' : 'Ask a question or share your thoughts…'}
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            maxLength={1000}
+          />
+          <button disabled={busy || !body.trim()} className="btn-dark shrink-0 !px-5 flex items-center gap-2">
+            {busy ? '…' : <><Send size={16} /> Post</>}
+          </button>
+        </div>
+        {err && <p className="mt-2 text-xs text-red-600">{err}</p>}
       </form>
     </div>
   )
