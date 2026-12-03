@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { CheckCircle2, Circle, Lock, Video, FileText, Download, Award, ExternalLink, Printer, MessageCircle, Send, Reply, X } from 'lucide-react'
+import { CheckCircle2, Circle, Lock, Video, FileText, Download, Award, ExternalLink, Printer, MessageCircle, Send, Reply, X, Bookmark, Flame, Moon, Sun, Gauge } from 'lucide-react'
 import { api, tokens } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useContent } from '../lib/content'
@@ -99,11 +99,34 @@ function LessonComments({ lessonId }) {
 
 function LessonView({ lesson, onDone, busy }) {
   const v = videoEmbed(lesson.video_url)
+  const videoRef = useRef(null)
+  const [speed, setSpeed] = useState(1)
+  const changeSpeed = (newSpeed) => {
+    setSpeed(newSpeed)
+    if (videoRef.current) videoRef.current.playbackRate = newSpeed
+  }
   return (
     <div className="rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6">
       <h3 className="text-xl font-extrabold">{lesson.title}</h3>
       {v?.type === 'iframe' && <div className="mt-4 aspect-video overflow-hidden rounded-xl bg-black"><iframe title={lesson.title} src={v.src} className="h-full w-full" allow="accelerometer; encrypted-media; picture-in-picture" allowFullScreen /></div>}
-      {v?.type === 'video' && <video className="mt-4 w-full rounded-xl bg-black" src={v.src} controls />}
+      {v?.type === 'video' && (
+        <div className="mt-4">
+          <video ref={videoRef} className="w-full rounded-xl bg-black" src={v.src} controls />
+          <div className="mt-2 flex items-center gap-2">
+            <Gauge size={16} className="text-zinc-400" />
+            <span className="text-xs text-zinc-500">Speed:</span>
+            {[0.5, 0.75, 1, 1.25, 1.5, 2].map((s) => (
+              <button
+                key={s}
+                onClick={() => changeSpeed(s)}
+                className={`px-2 py-1 rounded text-xs font-semibold ${speed === s ? 'bg-brand-grad text-white' : 'bg-zinc-100 hover:bg-zinc-200'}`}
+              >
+                {s}x
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {v?.type === 'link' && <a href={v.src} target="_blank" rel="noreferrer" className="btn-light mt-4"><ExternalLink size={16} />Open video</a>}
       {lesson.body && <p className="mt-4 whitespace-pre-wrap leading-relaxed text-zinc-700">{lesson.body}</p>}
       {lesson.file_url && <a href={lesson.file_url} target="_blank" rel="noreferrer" className="btn-light mt-4"><Download size={16} />Download notes</a>}
@@ -339,6 +362,8 @@ export default function Learn() {
   const [cur, setCur] = useState(null)
   const [busy, setBusy] = useState(false)
   const [payErr, setPayErr] = useState('')
+  const [darkMode, setDarkMode] = useState(() => localStorage.getItem('darkMode') === 'true')
+  const [showConfetti, setShowConfetti] = useState(false)
   useSEO(d?.course.name || 'Learn', '', 'https://academy.techiveitsolution.co.ke/learn/' + slug, '/logo.png', true)
 
   const load = useCallback(() => api(`/academy/learn/${slug}/`).then(setD).catch(setErr), [slug])
@@ -347,13 +372,24 @@ export default function Learn() {
   const lessons = d ? d.modules.flatMap((m) => m.lessons) : []
   useEffect(() => { if (d && !cur && !d.locked) setCur((lessons.find((l) => !l.done) || lessons[0] || {}).id || null) }, [d]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Dark mode effect
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', darkMode)
+    localStorage.setItem('darkMode', darkMode.toString())
+  }, [darkMode])
+
   async function pay(purpose) {
     setBusy(true); setPayErr('')
     try { const r = await api('/academy/payments/checkout/', { method: 'POST', body: { course: slug, purpose } }); window.location.href = r.authorization_url } catch (e) { setPayErr(e.message); setBusy(false) }
   }
   async function complete(id) {
     setBusy(true)
-    try { await api(`/academy/lessons/${id}/complete/`, { method: 'POST' }); await load() } finally { setBusy(false) }
+    try {
+      await api(`/academy/lessons/${id}/complete/`, { method: 'POST' })
+      setShowConfetti(true)
+      setTimeout(() => setShowConfetti(false), 3000)
+      await load()
+    } finally { setBusy(false) }
   }
   const downloadNotes = (id) => downloadFile(`/academy/sessions/${id}/notes/`, `session-${id}-notes.pdf`)
 
@@ -364,11 +400,50 @@ export default function Learn() {
 
   const lesson = lessons.find((l) => l.id === cur)
   const c = d.course
+
+  // Confetti animation
+  const Confetti = () => showConfetti && (
+    <div className="fixed inset-0 pointer-events-none z-50">
+      {Array.from({ length: 50 }).map((_, i) => (
+        <div
+          key={i}
+          className="absolute w-2 h-2 bg-brand-grad rounded-full animate-bounce"
+          style={{
+            left: `${Math.random() * 100}%`,
+            top: `${Math.random() * 100}%`,
+            animationDelay: `${Math.random() * 2}s`,
+            animationDuration: `${1 + Math.random() * 2}s`
+          }}
+        />
+      ))}
+    </div>
+  )
+
   return (
-    <div className="container-x py-10">
+    <div className={`container-x py-10 ${darkMode ? 'dark' : ''}`}>
+      {/* Header with streak and dark mode */}
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-4">
+          {d.streak && d.streak.current > 0 && (
+            <div className="flex items-center gap-1.5 bg-orange-50 text-orange-600 px-3 py-1.5 rounded-full text-sm font-bold">
+              <Flame size={16} /> {d.streak.current} day streak
+            </div>
+          )}
+        </div>
+        <button
+          onClick={() => setDarkMode(!darkMode)}
+          className="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition"
+          title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+        >
+          {darkMode ? <Sun size={18} /> : <Moon size={18} />}
+        </button>
+      </div>
+
       <Link to="/dashboard" className="text-sm font-semibold text-zinc-500 hover:text-ink">← My learning</Link>
       <h1 className="mt-3 text-3xl font-extrabold">{c.name}</h1>
       <div className="mt-4 max-w-md"><div className="h-2 overflow-hidden rounded-full bg-zinc-200"><div className="h-full rounded-full bg-brand-grad" style={{ width: `${d.registration.progress}%` }} /></div><p className="mt-1 text-sm text-zinc-600">{d.registration.progress}% complete</p></div>
+
+      <Confetti />
 
       {d.announcements?.length > 0 && (
         <section className="mt-6 space-y-3">
@@ -414,11 +489,31 @@ export default function Learn() {
           {d.modules.length === 0 && <p className="p-2 text-sm text-zinc-500">Lessons are being added.</p>}
           {d.modules.map((m) => (
             <div key={m.id} className="mb-3 last:mb-0">
-              <p className="px-2 text-xs font-bold uppercase tracking-widest text-zinc-400">{m.title}</p>
+              <div className="px-2 flex items-center justify-between">
+                <p className="text-xs font-bold uppercase tracking-widest text-zinc-400">{m.title}</p>
+                <span className="text-xs text-zinc-400">{m.completed}/{m.total}</span>
+              </div>
+              <div className="px-2 mt-1 h-1 bg-zinc-100 rounded-full overflow-hidden">
+                <div className="h-full bg-emerald-500 transition-all" style={{ width: `${m.progress}%` }} />
+              </div>
               {m.lessons.map((l) => (
-                <button key={l.id} disabled={d.locked} onClick={() => setCur(l.id)} className={`mt-1 flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left text-sm transition disabled:opacity-50 ${cur === l.id ? 'bg-sky-50 font-bold' : 'hover:bg-zinc-50'}`}>
-                  {d.locked ? <Lock size={16} className="shrink-0 text-zinc-300" /> : l.done ? <CheckCircle2 size={16} className="shrink-0 text-emerald-500" /> : l.kind === 'video' ? <Video size={16} className="shrink-0 text-zinc-400" /> : <FileText size={16} className="shrink-0 text-zinc-400" />}
-                  <span>{l.title}</span></button>))}
+                <div key={l.id} className="mt-1 flex items-center gap-1">
+                  <button disabled={d.locked} onClick={() => setCur(l.id)} className={`flex flex-1 items-center gap-2 rounded-xl px-2 py-2 text-left text-sm transition disabled:opacity-50 ${cur === l.id ? 'bg-sky-50 font-bold' : 'hover:bg-zinc-50'}`}>
+                    {d.locked ? <Lock size={16} className="shrink-0 text-zinc-300" /> : l.done ? <CheckCircle2 size={16} className="shrink-0 text-emerald-500" /> : l.kind === 'video' ? <Video size={16} className="shrink-0 text-zinc-400" /> : <FileText size={16} className="shrink-0 text-zinc-400" />}
+                    <span>{l.title}</span></button>
+                  {!d.locked && (
+                    <button
+                      onClick={async () => {
+                        const r = await api(`/academy/lessons/${l.id}/bookmark/`, { method: 'POST' })
+                        await load()
+                      }}
+                      className={`shrink-0 p-1.5 rounded-lg transition ${d.bookmarked_lessons?.includes(l.id) ? 'text-amber-500 bg-amber-50' : 'text-zinc-300 hover:text-amber-500 hover:bg-amber-50'}`}
+                      title={d.bookmarked_lessons?.includes(l.id) ? 'Remove bookmark' : 'Bookmark lesson'}
+                    >
+                      <Bookmark size={14} fill={d.bookmarked_lessons?.includes(l.id) ? 'currentColor' : 'none'} />
+                    </button>
+                  )}
+                </div>))}
             </div>))}
         </nav>
         <div className="space-y-6">
