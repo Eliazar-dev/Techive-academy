@@ -420,7 +420,7 @@ export default function Learn() {
   )
 
   return (
-    <div className={`container-x py-10 ${darkMode ? 'dark' : ''}`}>
+    <div className={`container-x py-10 ${darkMode ? 'dark' : ''} ${darkMode ? 'bg-zinc-900 text-white' : 'bg-zinc-50 text-ink'}`}>
       {/* Header with streak and dark mode */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-4">
@@ -439,9 +439,9 @@ export default function Learn() {
         </button>
       </div>
 
-      <Link to="/dashboard" className="text-sm font-semibold text-zinc-500 hover:text-ink">← My learning</Link>
+      <Link to="/dashboard" className="text-sm font-semibold text-zinc-500 hover:text-ink dark:text-zinc-400 dark:hover:text-white">← My learning</Link>
       <h1 className="mt-3 text-3xl font-extrabold">{c.name}</h1>
-      <div className="mt-4 max-w-md"><div className="h-2 overflow-hidden rounded-full bg-zinc-200"><div className="h-full rounded-full bg-brand-grad" style={{ width: `${d.registration.progress}%` }} /></div><p className="mt-1 text-sm text-zinc-600">{d.registration.progress}% complete</p></div>
+      <div className="mt-4 max-w-md"><div className="h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700"><div className="h-full rounded-full bg-brand-grad" style={{ width: `${d.registration.progress}%` }} /></div><p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{d.registration.progress}% complete</p></div>
 
       <Confetti />
 

@@ -7,6 +7,7 @@
 @layer base {
   html { scroll-behavior: smooth; }
   body { @apply bg-zinc-50 font-sans text-ink antialiased; }
+  .dark body { @apply bg-zinc-900 text-white; }
   h1, h2, h3, h4 { @apply font-display; }
   ::selection { background: #0a0a0b; color: #fff; }
 }
@@ -16,12 +17,12 @@
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition duration-200 active:scale-95 disabled:opacity-60; }
   .btn-grad { @apply btn bg-brand-grad text-white shadow-lg shadow-brand-cyan/25 hover:brightness-110; }
   .btn-dark { @apply btn bg-ink text-white hover:bg-zinc-800; }
-  .btn-light { @apply btn border border-zinc-300 bg-white text-ink hover:border-ink; }
+  .btn-light { @apply btn border border-zinc-300 bg-white text-ink hover:border-ink dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:hover:border-zinc-400; }
   .btn-ghost { @apply btn border border-white/70 text-white hover:bg-white hover:text-ink; }
   .eyebrow { @apply inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[.25em] text-zinc-500; }
   .eyebrow::before, .eyebrow::after { content: ''; @apply h-px w-10 bg-brand-grad; }
-  .card { @apply rounded-2xl border border-zinc-200 bg-white p-6 transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-black/5; }
-  .input { @apply w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-ink focus:ring-2 focus:ring-ink/10; }
+  .card { @apply rounded-2xl border border-zinc-200 bg-white p-6 transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-black/5 dark:border-zinc-700 dark:bg-zinc-800 dark:hover:shadow-zinc-900/50; }
+  .input { @apply w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-ink focus:ring-2 focus:ring-ink/10 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:focus:border-brand-cyan dark:focus:ring-brand-cyan/20; }
 
   /* ---- glassmorphism auth page ---- */
   .auth-bg { background: radial-gradient(60rem 40rem at 10% 0%, #1d4ed855, transparent), radial-gradient(50rem 38rem at 100% 100%, #a855f755, transparent), linear-gradient(135deg, #0b0b1a, #14102b 45%, #0a1530); }
