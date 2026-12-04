@@ -11,6 +11,7 @@ const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Learn = lazy(() => import('./pages/Learn'))
 const PayReturn = lazy(() => import('./pages/PayReturn'))
 const Verify = lazy(() => import('./pages/Verify'))
+const VerifyCertificate = lazy(() => import('./pages/VerifyCertificate'))
 const Auth = lazy(() => import('./pages/Auth'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 const CheckIn = lazy(() => import('./pages/CheckIn'))
@@ -30,7 +31,7 @@ export default function App() {
           <Route path="tutor" element={<Tutor />} />
           <Route path="pay/return" element={<RequireAuth><PayReturn /></RequireAuth>} />
           <Route path="verify" element={<Verify />} />
-          <Route path="verify/:code" element={<Verify />} />
+          <Route path="verify/:code" element={<VerifyCertificate />} />
           <Route path="checkin/:token" element={<CheckIn />} />
           <Route path="*" element={<NotFound />} />
         </Route>

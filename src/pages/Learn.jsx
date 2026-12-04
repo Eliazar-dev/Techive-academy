@@ -315,7 +315,41 @@ function ProjectBox({ slug, course, project, reload }) {
 function CertBox({ slug, data, pay, busy, reload, user, content }) {
   const c = data.certificate
   const [err, setErr] = useState('')
+  const [certCode, setCertCode] = useState(null)
+  const [downloading, setDownloading] = useState(false)
+  const [emailing, setEmailing] = useState(false)
   const claim = async () => { setErr(''); try { await api(`/academy/certificate/${slug}/`, { method: 'POST' }); reload() } catch (e) { setErr(e.message) } }
+  // Fetch certificate code when certificate is issued
+  useEffect(() => {
+    if (c.code) {
+      api('/academy/certificates/my-codes/').then((codes) => {
+        const userCode = codes.find((code) => code.course_id === data.course.id)
+        if (userCode) setCertCode(userCode)
+      }).catch(() => {})
+    }
+  }, [c.code, data.course.id])
+  const downloadCert = async () => {
+    if (!certCode?.code) return
+    setDownloading(true)
+    try {
+      const res = await authedFetch(`/academy/certificates/${certCode.code}/download/`)
+      if (!res.ok) { alert('Download failed. Certificate may already be downloaded.'); return }
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url; a.download = `certificate-${certCode.code}.pdf`
+      document.body.appendChild(a); a.click(); a.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 60000)
+    } catch (x) { alert(x.message) } finally { setDownloading(false) }
+  }
+  const emailCert = async () => {
+    if (!certCode?.code) return
+    setEmailing(true)
+    try {
+      await api(`/academy/certificates/${certCode.code}/email/`, { method: 'POST' })
+      alert('Certificate emailed to your email address!')
+    } catch (x) { alert(x.message) } finally { setEmailing(false) }
+  }
   const steps = [
     ['Pass the quiz', c.quiz_passed], ['Project approved', c.project_approved],
     ...(c.fee > 0 ? [[`Pay certificate fee (KES ${c.fee})`, c.fee_paid]] : []),
@@ -336,7 +370,21 @@ function CertBox({ slug, data, pay, busy, reload, user, content }) {
           <p className="text-xs text-zinc-500">Verify at {window.location.origin}/verify/{c.code}</p>
           <p className="mt-3 text-xs font-bold uppercase tracking-widest text-zinc-500">{content.certificate.issuer}</p>
         </div>
-        <button onClick={() => window.print()} className="btn-dark mt-4 print:hidden"><Printer size={16} />Print / save as PDF</button>
+        <div className="mt-4 flex gap-3">
+          <button onClick={() => window.print()} className="btn-dark print:hidden"><Printer size={16} />Print / save as PDF</button>
+          {certCode && (
+            <>
+              <button onClick={downloadCert} disabled={downloading} className="btn-light"><Download size={16} />{downloading ? 'Downloading…' : 'Download PDF'}</button>
+              <button onClick={emailCert} disabled={emailing} className="btn-light"><ExternalLink size={16} />{emailing ? 'Sending…' : 'Email to me'}</button>
+            </>
+          )}
+        </div>
+        {certCode && (
+          <div className="mt-4 rounded-xl bg-zinc-50 p-4">
+            <p className="text-sm font-semibold">Certificate Code: <span className="font-mono">{certCode.code}</span></p>
+            <p className="mt-1 text-xs text-zinc-500">Verify at: <a href={`/verify/${certCode.code}`} className="text-brand-cyan underline">{window.location.origin}/verify/{certCode.code}</a></p>
+          </div>
+        )}
       </section>
     )
   }
