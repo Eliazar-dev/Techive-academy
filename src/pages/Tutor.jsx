@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Users, Video, ClipboardCheck, GraduationCap, ExternalLink, MessageCircle, BookOpen, BarChart3, Star, Plus } from 'lucide-react'
+import { ArrowLeft, Users, Video, ClipboardCheck, GraduationCap, ExternalLink, MessageCircle, BookOpen, BarChart3, Star, Plus, Eye, EyeOff } from 'lucide-react'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 
@@ -364,6 +364,7 @@ export default function Tutor() {
   const [tab, setTab] = useState('students')
   const [showPw, setShowPw] = useState(false)
   const [pw, setPw] = useState({ old: '', new: '', new2: '' })
+  const [showPwNew, setShowPwNew] = useState(false)
   const [pwBusy, setPwBusy] = useState(false)
   const [pwErr, setPwErr] = useState('')
   useEffect(() => { if (user) api('/tutor/courses/').then(setCourses).catch(() => setCourses([])) }, [user])
@@ -372,7 +373,7 @@ export default function Tutor() {
     if (pw.new !== pw.new2) { setPwErr('New passwords do not match'); setPwBusy(false); return }
     if (pw.new.length < 8) { setPwErr('Password must be at least 8 characters'); setPwBusy(false); return }
     try {
-      await api('/auth/password/reset/', { method: 'POST', body: { email: user.email, code: 'tutor-skip', password: pw.new, password2: pw.new2 } })
+      await api('/academy/me/', { method: 'PATCH', body: { password: pw.new } })
       setShowPw(false); setPw({ old: '', new: '', new2: '' })
     } catch (x) { setPwErr(x.data?.detail || x.message) } finally { setPwBusy(false) }
   }
@@ -403,8 +404,14 @@ export default function Tutor() {
         <div className="mt-4 rounded-xl border border-zinc-200 bg-white p-6 shadow-lg">
           <h3 className="font-bold mb-4">Change password</h3>
           <form onSubmit={changePw} className="space-y-3">
-            <input type="password" placeholder="New password (min 8 chars)" className="input" value={pw.new} onChange={(e) => setPw({ ...pw, new: e.target.value })} required minLength={8} />
-            <input type="password" placeholder="Repeat new password" className="input" value={pw.new2} onChange={(e) => setPw({ ...pw, new2: e.target.value })} required minLength={8} />
+            <div className="relative">
+              <input type={showPwNew ? 'text' : 'password'} placeholder="New password (min 8 chars)" className="input" value={pw.new} onChange={(e) => setPw({ ...pw, new: e.target.value })} required minLength={8} />
+              <button type="button" onClick={() => setShowPwNew(!showPwNew)} className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600">{showPwNew ? <EyeOff size={18} /> : <Eye size={18} />}</button>
+            </div>
+            <div className="relative">
+              <input type={showPwNew ? 'text' : 'password'} placeholder="Repeat new password" className="input" value={pw.new2} onChange={(e) => setPw({ ...pw, new2: e.target.value })} required minLength={8} />
+              <button type="button" onClick={() => setShowPwNew(!showPwNew)} className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600">{showPwNew ? <EyeOff size={18} /> : <Eye size={18} />}</button>
+            </div>
             <div className="flex gap-2">
               <button type="submit" disabled={pwBusy} className="btn-dark">{pwBusy ? '…' : 'Update password'}</button>
               <button type="button" onClick={() => setShowPw(false)} className="btn-light">Cancel</button>
