@@ -290,31 +290,18 @@ function TutorLogin() {
     catch (x) { setErr(x.data?.detail || x.message) } finally { setBusy(false) }
   }
   return (
-    <div className="min-h-screen bg-gradient-to-br from-ink via-zinc-900 to-zinc-800">
-      <div className="container-x py-16">
-        <div className="mx-auto max-w-sm rounded-3xl border border-white/10 bg-white/5 p-8 shadow-2xl backdrop-blur">
-          <div className="flex items-center gap-3">
-            <div className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-grad"><GraduationCap className="text-white" size={24} /></div>
-            <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-brand-cyan">Techive Academy</p>
-              <h1 className="text-2xl font-extrabold text-white">Tutor Portal</h1>
-            </div>
-          </div>
-          <p className="mt-4 text-sm text-zinc-400">For assigned tutors and staff only. Manage your courses, students and content.</p>
-          <form onSubmit={submit} className="mt-6 space-y-4">
-            <label className="block text-sm font-medium text-zinc-300">Email
-              <input type="email" required className="input mt-1 !border-white/20 !bg-white/10 !text-white placeholder:text-zinc-500" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
-            </label>
-            <label className="block text-sm font-medium text-zinc-300">Password
-              <input type="password" required className="input mt-1 !border-white/20 !bg-white/10 !text-white placeholder:text-zinc-500" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
-            </label>
-            <label className="flex items-center gap-2 text-sm text-zinc-400"><input type="checkbox" checked={f.remember} onChange={(e) => setF({ ...f, remember: e.target.checked })} className="h-4 w-4 accent-brand-cyan" />Remember me</label>
-            {err && <p role="alert" className="rounded-lg bg-red-500/20 p-3 text-sm text-red-300">{err}</p>}
-            <button disabled={busy} className="btn-grad w-full">{busy ? 'Signing in…' : 'Sign in to Tutor Portal'}</button>
-          </form>
-          <p className="mt-6 text-center text-xs text-zinc-500">Student? <Link to="/auth" className="text-brand-cyan hover:underline">Log in here instead</Link></p>
-        </div>
-      </div>
+    <div className="container-x flex min-h-[60vh] items-center justify-center py-16">
+      <form onSubmit={submit} className="w-full max-w-sm rounded-3xl border border-zinc-200 bg-white p-8 shadow-xl">
+        <GraduationCap className="text-brand-blue" size={40} />
+        <h1 className="mt-3 text-2xl font-extrabold">Tutor login</h1>
+        <p className="mt-1 text-sm text-zinc-500">For assigned tutors and staff only.</p>
+        <label className="mt-5 block text-sm font-medium">Email<input type="email" required className="input mt-1" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
+        <label className="mt-3 block text-sm font-medium">Password<input type="password" required className="input mt-1" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></label>
+        <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={f.remember} onChange={(e) => setF({ ...f, remember: e.target.checked })} className="h-4 w-4 accent-ink" />Remember me</label>
+        {err && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{err}</p>}
+        <button disabled={busy} className="btn-grad mt-5 w-full">{busy ? 'Signing in…' : 'Sign in'}</button>
+        <p className="mt-4 text-center text-xs text-zinc-400">Student? <Link to="/auth" className="font-semibold text-brand-blue hover:underline">Log in here</Link></p>
+      </form>
     </div>
   )
 }
@@ -388,29 +375,27 @@ export default function Tutor() {
   )
   const c = courses.find((x) => x.id === sel) || courses[0]
   return (
-    <div className="min-h-screen bg-gradient-to-br from-ink via-zinc-900 to-zinc-800">
-      <div className="container-x py-10 text-white">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-brand-cyan">Techive Academy</p>
-            <h1 className="mt-1 text-3xl font-extrabold">Tutor Portal</h1>
-            <p className="mt-1 text-sm text-zinc-400">{user.email} · {courses.length} course{courses.length === 1 ? '' : 's'} assigned</p>
-          </div>
-          <Link to="/dashboard" className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-300 hover:bg-white/10"><ArrowLeft size={14} className="mr-1 inline" /> Student view</Link>
+    <div className="container-x py-10">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-extrabold">Tutor dashboard</h1>
+          <p className="mt-1 text-sm text-zinc-500">{user.email} · {courses.length} course{courses.length === 1 ? '' : 's'} assigned</p>
         </div>
+        <Link to="/dashboard" className="rounded-xl border border-zinc-200 bg-white px-4 py-2 text-sm font-semibold text-zinc-600 hover:border-zinc-300"><ArrowLeft size={14} className="mr-1 inline" /> Student view</Link>
+      </div>
       <div className="mt-6 flex flex-wrap gap-2">
         {courses.map((x) => (
           <button key={x.id} onClick={() => { setSel(x.id); setTab('students') }}
-            className={`rounded-xl border px-4 py-3 text-left transition ${c.id === x.id ? 'border-brand-cyan bg-brand-cyan/15' : 'border-white/10 bg-white/5 hover:border-white/25'}`}>
-            <p className="font-bold text-white">{x.name}</p>
-            <p className="text-xs text-zinc-400">{x.students} students · {x.pending_submissions} pending submissions</p>
+            className={`rounded-xl border px-4 py-3 text-left transition ${c.id === x.id ? 'border-brand-blue bg-blue-50' : 'border-zinc-200 bg-white hover:border-zinc-300'}`}>
+            <p className="font-bold">{x.name}</p>
+            <p className="text-xs text-zinc-500">{x.students} students · {x.pending_submissions} pending submissions</p>
           </button>
         ))}
       </div>
-      <div className="mt-6 flex gap-1 overflow-x-auto rounded-xl bg-white/5 p-1 backdrop-blur">
+      <div className="mt-6 flex gap-1 overflow-x-auto rounded-xl bg-zinc-100 p-1">
         {TABS.map(([k, l], i) => {
           const Icon = [Users, BookOpen, Video, ClipboardCheck, BarChart3, MessageCircle, Star][i]
-          return <button key={k} onClick={() => setTab(k)} className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-bold ${tab === k ? 'bg-brand-grad text-white' : 'text-zinc-400 hover:text-white'}`}>
+          return <button key={k} onClick={() => setTab(k)} className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-bold ${tab === k ? 'bg-white shadow' : 'text-zinc-500'}`}>
             <Icon size={15} /> {l}
           </button>
         })}
@@ -423,7 +408,6 @@ export default function Tutor() {
         {tab === 'quiz' && <Quiz id={c.id} />}
         {tab === 'qa' && <QandA id={c.id} />}
         {tab === 'ratings' && <Ratings id={c.id} />}
-      </div>
       </div>
     </div>
   )
