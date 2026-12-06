@@ -1,12 +1,37 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Users, Video, ClipboardCheck, GraduationCap, ExternalLink, MessageCircle } from 'lucide-react'
+import { ArrowLeft, Users, Video, ClipboardCheck, GraduationCap, ExternalLink, MessageCircle, BookOpen, BarChart3, Star } from 'lucide-react'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 
 const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-KE', { dateStyle: 'medium' }) + ' ' + new Date(d).toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit' }) : ''
 
-const TABS = [['students', 'Students'], ['sessions', 'Sessions'], ['submissions', 'Submissions'], ['quiz', 'Quiz scores'], ['qa', 'Q&A & posts']]
+const TABS = [['students', 'Students'], ['content', 'Content'], ['sessions', 'Sessions'], ['submissions', 'Submissions'], ['quiz', 'Quiz scores'], ['qa', 'Q&A & posts'], ['ratings', 'Ratings']]
+
+function Content({ id }) {
+  const [lessons, setLessons] = useState(null)
+  useEffect(() => { api(`/tutor/courses/${id}/lessons/`).then(setLessons).catch(() => setLessons([])) }, [id])
+  if (!lessons) return <p className="text-sm text-zinc-500">Loading…</p>
+  return (
+    <div className="rounded-2xl border border-zinc-200 bg-white p-5">
+      <h3 className="font-bold">Lessons ({lessons.length})</h3>
+      <ul className="mt-3 space-y-2">{lessons.map((l) => <li key={l.id} className="rounded-lg border border-zinc-100 p-3"><p className="font-semibold text-sm">{l.title}</p><p className="text-xs text-zinc-500">{l.kind} · Order: {l.order}</p></li>)}</ul>
+    </div>
+  )
+}
+
+function Ratings({ id }) {
+  const [items, setItems] = useState(null)
+  useEffect(() => { api(`/tutor/courses/${id}/ratings/`).then(setItems).catch(() => setItems([])) }, [id])
+  if (!items) return <p className="text-sm text-zinc-500">Loading…</p>
+  const avg = items.length ? (items.reduce((s, r) => s + r.rating, 0) / items.length).toFixed(1) : '—'
+  return (
+    <div className="rounded-2xl border border-zinc-200 bg-white p-5">
+      <h3 className="font-bold">Ratings ({items.length}) — Avg: {avg}★</h3>
+      <ul className="mt-3 space-y-2">{items.map((r) => <li key={r.id} className="rounded-lg border border-zinc-100 p-3"><p className="text-sm"><b>{r.student}</b> {'★'.repeat(r.rating)}</p>{r.comment && <p className="mt-1 text-xs text-zinc-600">{r.comment}</p>}</li>)}</ul>
+    </div>
+  )
+}
 
 function Students({ id }) {
   const [d, setD] = useState(null)
@@ -250,7 +275,7 @@ export default function Tutor() {
       </div>
       <div className="mt-6 flex gap-1 overflow-x-auto rounded-xl bg-zinc-100 p-1">
         {TABS.map(([k, l], i) => {
-          const Icon = [Users, Users, Video, ClipboardCheck, MessageCircle][i]
+          const Icon = [Users, BookOpen, Video, ClipboardCheck, BarChart3, MessageCircle, Star][i]
           return <button key={k} onClick={() => setTab(k)} className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-bold ${tab === k ? 'bg-white shadow' : 'text-zinc-500'}`}>
             <Icon size={15} /> {l}
           </button>
@@ -258,10 +283,12 @@ export default function Tutor() {
       </div>
       <div className="mt-4">
         {tab === 'students' && <Students id={c.id} />}
+        {tab === 'content' && <Content id={c.id} />}
         {tab === 'sessions' && <Sessions id={c.id} />}
         {tab === 'submissions' && <Submissions id={c.id} />}
         {tab === 'quiz' && <Quiz id={c.id} />}
         {tab === 'qa' && <QandA id={c.id} />}
+        {tab === 'ratings' && <Ratings id={c.id} />}
       </div>
     </div>
   )
