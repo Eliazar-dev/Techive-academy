@@ -144,6 +144,7 @@ function LoginFace({ onDone, onSignup, onNoAccount, note, setNote }) {
       <Divider>or</Divider>
       <GoogleButton onCredential={google} onError={setErr} />
       <p className="mt-6 text-center text-sm text-white/80">Don't have an account? <button type="button" onClick={onSignup} className="font-bold text-white underline underline-offset-2">Sign up</button></p>
+      <p className="mt-3 text-center text-xs text-white/50">Are you a tutor? <a href="/tutor" className="font-semibold text-brand-cyan hover:underline">Sign in to the Tutor Portal</a></p>
     </div>
   )
 }
