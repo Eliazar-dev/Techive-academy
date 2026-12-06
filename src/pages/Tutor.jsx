@@ -9,13 +9,109 @@ const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-KE', { dateStyle: 
 const TABS = [['students', 'Students'], ['content', 'Content'], ['sessions', 'Sessions'], ['submissions', 'Submissions'], ['quiz', 'Quiz scores'], ['qa', 'Q&A & posts'], ['ratings', 'Ratings']]
 
 function Content({ id }) {
+  const [tab, setTab] = useState('modules')
   const [lessons, setLessons] = useState(null)
-  useEffect(() => { api(`/tutor/courses/${id}/lessons/`).then(setLessons).catch(() => setLessons([])) }, [id])
-  if (!lessons) return <p className="text-sm text-zinc-500">Loading…</p>
+  const [modules, setModules] = useState(null)
+  const [questions, setQuestions] = useState(null)
+  useEffect(() => {
+    api(`/tutor/courses/${id}/lessons/`).then(setLessons).catch(() => setLessons([]))
+    api(`/tutor/courses/${id}/modules/`).then(setModules).catch(() => setModules([]))
+    api(`/tutor/courses/${id}/questions/`).then(setQuestions).catch(() => setQuestions([]))
+  }, [id])
+  const sub = [['modules', 'Modules'], ['lessons', 'Lessons'], ['quiz', 'Quiz questions']]
   return (
-    <div className="rounded-2xl border border-zinc-200 bg-white p-5">
-      <h3 className="font-bold">Lessons ({lessons.length})</h3>
-      <ul className="mt-3 space-y-2">{lessons.map((l) => <li key={l.id} className="rounded-lg border border-zinc-100 p-3"><p className="font-semibold text-sm">{l.title}</p><p className="text-xs text-zinc-500">{l.kind} · Order: {l.order}</p></li>)}</ul>
+    <div className="space-y-4">
+      <div className="flex gap-1 rounded-xl bg-zinc-100 p-1 w-fit">
+        {sub.map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`rounded-lg px-4 py-1.5 text-sm font-semibold ${tab === k ? 'bg-white shadow' : 'text-zinc-500'}`}>{l}</button>)}
+      </div>
+      {tab === 'modules' && <Modules id={id} items={modules} reload={() => api(`/tutor/courses/${id}/modules/`).then(setModules)} />}
+      {tab === 'lessons' && (
+        <div className="rounded-2xl border border-zinc-200 bg-white p-5">
+          <h3 className="font-bold">Lessons ({lessons?.length ?? '…'})</h3>
+          <ul className="mt-3 space-y-2">{(lessons || []).map((l) => <li key={l.id} className="rounded-lg border border-zinc-100 p-3"><p className="font-semibold text-sm">{l.title}</p><p className="text-xs text-zinc-500">{l.kind} · Order: {l.order}</p></li>)}</ul>
+        </div>
+      )}
+      {tab === 'quiz' && <QuizQuestions id={id} items={questions} reload={() => api(`/tutor/courses/${id}/questions/`).then(setQuestions)} />}
+    </div>
+  )
+}
+
+function Modules({ id, items, reload }) {
+  const [showNew, setShowNew] = useState(false)
+  const [nf, setNf] = useState({ title: '', order: '' })
+  const [busy, setBusy] = useState(false)
+  const create = async (e) => {
+    e.preventDefault(); setBusy(true)
+    try { await api(`/tutor/courses/${id}/modules/`, { method: 'POST', body: { title: nf.title, order: nf.order || 0 } }); setShowNew(false); setNf({ title: '', order: '' }); reload() } catch (x) { alert(x.message) } finally { setBusy(false) }
+  }
+  const del = async (m) => { if (confirm(`Delete module "${m.title}" and its lessons?`)) { await api(`/tutor/courses/${id}/modules/${m.id}/`, { method: 'DELETE' }); reload() } }
+  return (
+    <div className="space-y-3">
+      <button onClick={() => setShowNew(!showNew)} className="btn-light !py-2 w-full"><Plus size={16} className="mr-2" />New module</button>
+      {showNew && (
+        <form onSubmit={create} className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 flex flex-wrap items-end gap-3">
+          <input placeholder="Module title (e.g. Week 1: Basics)" value={nf.title} onChange={(e) => setNf({ ...nf, title: e.target.value })} className="input flex-1 min-w-56" required />
+          <input type="number" min="0" placeholder="Order" value={nf.order} onChange={(e) => setNf({ ...nf, order: e.target.value })} className="input w-24" />
+          <button type="submit" disabled={busy} className="btn-dark">{busy ? '…' : 'Create'}</button>
+        </form>
+      )}
+      {!items ? <p className="text-sm text-zinc-500">Loading…</p> : items.map((m) => (
+        <div key={m.id} className="rounded-2xl border border-zinc-200 bg-white p-4">
+          <div className="flex items-center justify-between">
+            <p className="font-bold">{m.title} <span className="ml-1 text-xs font-normal text-zinc-400">· {m.lessons.length} lesson{m.lessons.length === 1 ? '' : 's'}</span></p>
+            <button onClick={() => del(m)} className="text-red-500 hover:text-red-700" title="Delete module"><Trash2 size={16} /></button>
+          </div>
+          {m.lessons.length > 0 && <ul className="mt-2 space-y-1">{m.lessons.map((l) => <li key={l.id} className="text-sm text-zinc-600">• {l.title} <span className="text-xs text-zinc-400">({l.kind})</span></li>)}</ul>}
+        </div>
+      ))}
+      {items && !items.length && <p className="rounded-2xl border border-zinc-200 bg-white p-6 text-center text-zinc-500">No modules yet.</p>}
+    </div>
+  )
+}
+
+function QuizQuestions({ id, items, reload }) {
+  const [showNew, setShowNew] = useState(false)
+  const [nf, setNf] = useState({ text: '', options: ['', ''], correct: 0, order: '' })
+  const [busy, setBusy] = useState(false)
+  const create = async (e) => {
+    e.preventDefault(); setBusy(true)
+    try {
+      await api(`/tutor/courses/${id}/questions/`, { method: 'POST', body: { text: nf.text, options: nf.options.filter(Boolean), correct: nf.correct, order: nf.order || 0 } })
+      setShowNew(false); setNf({ text: '', options: ['', ''], correct: 0, order: '' }); reload()
+    } catch (x) { alert(x.message) } finally { setBusy(false) }
+  }
+  const del = async (q) => { if (confirm('Delete this question?')) { await api(`/tutor/courses/${id}/questions/${q.id}/`, { method: 'DELETE' }); reload() } }
+  return (
+    <div className="space-y-3">
+      <button onClick={() => setShowNew(!showNew)} className="btn-light !py-2 w-full"><Plus size={16} className="mr-2" />New quiz question</button>
+      {showNew && (
+        <form onSubmit={create} className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 grid gap-3">
+          <input placeholder="Question text" value={nf.text} onChange={(e) => setNf({ ...nf, text: e.target.value })} className="input" required />
+          {nf.options.map((o, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <input type="radio" name="correct" checked={nf.correct === i} onChange={() => setNf({ ...nf, correct: i })} title="Mark as correct" />
+              <input placeholder={`Option ${i + 1}`} value={o} onChange={(e) => { const opts = [...nf.options]; opts[i] = e.target.value; setNf({ ...nf, options: opts }) }} className="input flex-1" required />
+              {nf.options.length > 2 && <button type="button" onClick={() => setNf({ ...nf, options: nf.options.filter((_, j) => j !== i), correct: nf.correct > i ? nf.correct - 1 : nf.correct })} className="text-red-400">✕</button>}
+            </div>
+          ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => setNf({ ...nf, options: [...nf.options, ''] })} className="text-sm font-semibold text-brand-blue">+ Add option</button>
+            <input type="number" min="0" placeholder="Order" value={nf.order} onChange={(e) => setNf({ ...nf, order: e.target.value })} className="input w-24 ml-auto" />
+            <button type="submit" disabled={busy} className="btn-dark">{busy ? '…' : 'Create'}</button>
+          </div>
+          <p className="text-xs text-zinc-500">Select the radio button next to the correct answer.</p>
+        </form>
+      )}
+      {!items ? <p className="text-sm text-zinc-500">Loading…</p> : items.map((q, i) => (
+        <div key={q.id} className="rounded-2xl border border-zinc-200 bg-white p-4 flex items-start justify-between gap-3">
+          <div>
+            <p className="font-semibold text-sm">{i + 1}. {q.text}</p>
+            <p className="mt-1 text-xs text-zinc-500">Answer: <b className="text-emerald-600">{q.options[q.correct] || '—'}</b> · {q.options.length} options</p>
+          </div>
+          <button onClick={() => del(q)} className="text-red-500 hover:text-red-700 shrink-0" title="Delete question"><Trash2 size={16} /></button>
+        </div>
+      ))}
+      {items && !items.length && <p className="rounded-2xl border border-zinc-200 bg-white p-6 text-center text-zinc-500">No quiz questions yet.</p>}
     </div>
   )
 }
