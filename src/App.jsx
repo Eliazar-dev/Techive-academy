@@ -16,6 +16,7 @@ const Auth = lazy(() => import('./pages/Auth'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 const CheckIn = lazy(() => import('./pages/CheckIn'))
 const Tutor = lazy(() => import('./pages/Tutor'))
+const Profile = lazy(() => import('./pages/Profile'))
 
 export default function App() {
   useEffect(captureRef, [])
@@ -27,6 +28,7 @@ export default function App() {
           <Route index element={<Home />} />
           <Route path="c/:slug" element={<Course />} />
           <Route path="dashboard" element={<RequireAuth><Dashboard /></RequireAuth>} />
+          <Route path="profile" element={<RequireAuth><Profile /></RequireAuth>} />
           <Route path="learn/:slug" element={<RequireAuth><Learn /></RequireAuth>} />
           <Route path="tutor" element={<Tutor />} />
           <Route path="pay/return" element={<RequireAuth><PayReturn /></RequireAuth>} />

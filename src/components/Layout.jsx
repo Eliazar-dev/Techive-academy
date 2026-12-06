@@ -30,7 +30,7 @@ export default function Layout() {
             <a href={MAIN_SITE} className="rounded-full px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-100">Techive IT</a>
           </nav>
           <div className="hidden items-center gap-3 md:flex">
-            {user ? (<><Avatar user={user} size={34} /><button onClick={out} className="btn-light !px-4 !py-2"><LogOut size={15} />Log out</button></>) : (
+            {user ? (<><Link to="/profile" title="Profile"><Avatar user={user} size={34} /></Link><button onClick={out} className="btn-light !px-4 !py-2"><LogOut size={15} />Log out</button></>) : (
               <><Link to="/auth" className="btn-light !px-4 !py-2">Log in</Link><Link to="/auth?mode=signup" className="btn-grad !px-5 !py-2">Register free</Link></>)}
           </div>
           <button className="rounded-lg p-2 md:hidden" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
@@ -39,6 +39,7 @@ export default function Layout() {
           <div className="container-x flex flex-col gap-1 border-t border-zinc-200 pb-4 pt-3 md:hidden">
             <NavLink to="/" end className={link} onClick={() => setOpen(false)}>Courses</NavLink>
             {user && <NavLink to="/dashboard" className={link} onClick={() => setOpen(false)}>My learning</NavLink>}
+            {user && <NavLink to="/profile" className={link} onClick={() => setOpen(false)}>Profile</NavLink>}
             {user?.is_tutor && <NavLink to="/tutor" className={link} onClick={() => setOpen(false)}>Tutor</NavLink>}
             <NavLink to="/verify" className={link} onClick={() => setOpen(false)}>Verify certificate</NavLink>
             {user ? <button onClick={out} className="btn-light mt-2">Log out</button> : (
