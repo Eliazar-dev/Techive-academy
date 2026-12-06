@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Users, Video, ClipboardCheck, GraduationCap, ExternalLink, MessageCircle, BookOpen, BarChart3, Star } from 'lucide-react'
+import { ArrowLeft, Users, Video, ClipboardCheck, GraduationCap, ExternalLink, MessageCircle, BookOpen, BarChart3, Star, Plus } from 'lucide-react'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 
@@ -66,7 +66,14 @@ function Sessions({ id }) {
   const [d, setD] = useState(null)
   const [open, setOpen] = useState(null)
   const [att, setAtt] = useState({})
+  const [showNew, setShowNew] = useState(false)
+  const [nf, setNf] = useState({ title: '', starts_at: '', meet_url: '', notes: '' })
+  const [busy, setBusy] = useState(false)
   useEffect(() => { api(`/tutor/courses/${id}/sessions/`).then(setD).catch(() => setD([])) }, [id])
+  const create = async (e) => {
+    e.preventDefault(); setBusy(true)
+    try { await api(`/tutor/courses/${id}/sessions/`, { method: 'POST', body: { ...nf, starts_at: nf.starts_at ? new Date(nf.starts_at).toISOString() : null } }); setShowNew(false); setNf({ title: '', starts_at: '', meet_url: '', notes: '' }); api(`/tutor/courses/${id}/sessions/`).then(setD) } catch (x) { alert(x.message) } finally { setBusy(false) }
+  }
   const toggle = async (s) => {
     if (open === s.id) return setOpen(null)
     setOpen(s.id)
@@ -76,6 +83,16 @@ function Sessions({ id }) {
   if (!d) return <p className="text-sm text-zinc-500">Loading…</p>
   return (
     <div className="space-y-3">
+      <button onClick={() => setShowNew(!showNew)} className="btn-light !py-2 w-full"><Plus size={16} className="mr-2" />New session</button>
+      {showNew && (
+        <form onSubmit={create} className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 grid gap-3">
+          <input placeholder="Session title" value={nf.title} onChange={(e) => setNf({ ...nf, title: e.target.value })} className="input" required />
+          <input type="datetime-local" value={nf.starts_at} onChange={(e) => setNf({ ...nf, starts_at: e.target.value })} className="input" />
+          <input placeholder="Google Meet URL" value={nf.meet_url} onChange={(e) => setNf({ ...nf, meet_url: e.target.value })} className="input" />
+          <textarea placeholder="Session notes" rows={2} value={nf.notes} onChange={(e) => setNf({ ...nf, notes: e.target.value })} className="input" />
+          <div className="flex gap-2"><button type="submit" disabled={busy} className="btn-dark">{busy ? 'Creating…' : 'Create'}</button><button type="button" onClick={() => setShowNew(false)} className="btn-light">Cancel</button></div>
+        </form>
+      )}
       {d.map((s) => (
         <div key={s.id} className="rounded-2xl border border-zinc-200 bg-white">
           <button onClick={() => toggle(s)} className="flex w-full flex-wrap items-center justify-between gap-2 px-4 py-3 text-left">
