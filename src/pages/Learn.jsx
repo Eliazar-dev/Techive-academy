@@ -312,7 +312,37 @@ function ProjectBox({ slug, course, project, reload }) {
   )
 }
 
-function CertBox({ slug, data, pay, busy, reload, user, content, showPayTimer, payTimer }) {
+function PayStatusCard({ status, seconds }) {
+  if (status === 'confirmed') return (
+    <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-center">
+      <div className="relative mx-auto mb-2 h-14 w-14">
+        <span className="absolute inset-0 rounded-full bg-emerald-400 animate-ping opacity-60"></span>
+        <CheckCircle2 size={56} className="relative mx-auto text-emerald-500" />
+      </div>
+      <p className="text-lg font-extrabold text-emerald-700">Payment confirmed!</p>
+      <p className="mt-1 text-xs text-emerald-600">A receipt has been sent to your email.</p>
+    </div>
+  )
+  if (status === 'failed') return (
+    <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-center">
+      <p className="text-sm font-extrabold text-red-700">Payment not received</p>
+      <p className="mt-1 text-xs text-red-600">The prompt expired or was cancelled. You can try again below.</p>
+    </div>
+  )
+  if (status !== 'waiting') return null
+  return (
+    <div className="mt-4 rounded-xl bg-brand-grad/10 border border-brand-cyan/30 p-4 text-center backdrop-blur-sm">
+      <div className="flex items-center justify-center gap-2 mb-2">
+        <div className="w-2 h-2 rounded-full bg-brand-cyan animate-pulse"></div>
+        <p className="text-sm font-semibold text-zinc-800">M-Pesa STK Push sent to your phone</p>
+      </div>
+      <p className="mt-1 text-3xl font-extrabold text-brand-cyan">{seconds}s</p>
+      <p className="mt-1 text-xs text-zinc-600">Enter your M-Pesa PIN when prompted</p>
+    </div>
+  )
+}
+
+function CertBox({ slug, data, pay, busy, reload, user, content, showPayTimer, payTimer, payStatus }) {
   const c = data.certificate
   const [err, setErr] = useState('')
   const [certCode, setCertCode] = useState(null)
@@ -407,16 +437,7 @@ function CertBox({ slug, data, pay, busy, reload, user, content, showPayTimer, p
           />
         </div>
       )}
-      {showPayTimer && (
-        <div className="mt-4 rounded-xl bg-brand-grad/10 border border-brand-cyan/30 p-4 text-center backdrop-blur-sm">
-          <div className="flex items-center justify-center gap-2 mb-2">
-            <div className="w-2 h-2 rounded-full bg-brand-cyan animate-pulse"></div>
-            <p className="text-sm font-semibold text-zinc-800">M-Pesa STK Push sent to your phone</p>
-          </div>
-          <p className="mt-1 text-3xl font-extrabold text-brand-cyan">{payTimer}s</p>
-          <p className="mt-1 text-xs text-zinc-600">Enter your M-Pesa PIN when prompted</p>
-        </div>
-      )}
+      {showPayTimer && <PayStatusCard status={payStatus} seconds={payTimer} />}
       <div className="mt-5 flex flex-wrap gap-3">
         {c.fee > 0 && !c.fee_paid && (
           <div className="flex flex-wrap gap-2">
@@ -455,8 +476,10 @@ export default function Learn() {
   const [cur, setCur] = useState(null)
   const [busy, setBusy] = useState(false)
   const [payErr, setPayErr] = useState('')
-  const [payTimer, setPayTimer] = useState(30)
+  const [payTimer, setPayTimer] = useState(60)
   const [showPayTimer, setShowPayTimer] = useState(false)
+  const [payStatus, setPayStatus] = useState(null) // 'waiting' | 'confirmed' | 'failed'
+  const [payRef, setPayRef] = useState('')
   const [mpesaPhone, setMpesaPhone] = useState('')
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('darkMode') === 'true')
   const [showConfetti, setShowConfetti] = useState(false)
@@ -475,7 +498,7 @@ export default function Learn() {
   }, [darkMode])
 
   async function pay(purpose, method = 'paystack', phone = '') {
-    setBusy(true); setPayErr(''); setPayTimer(30); setShowPayTimer(true)
+    setBusy(true); setPayErr(''); setPayTimer(60); setPayStatus(null); setPayRef('')
     try {
       const body = { course: slug, purpose, method }
       if (method === 'mpesa' && phone) {
@@ -483,21 +506,44 @@ export default function Learn() {
       }
       const r = await api('/academy/payments/checkout/', { method: 'POST', body })
       if (method === 'mpesa') {
-        // STK Push sent - timer will show status
-        setPayErr('')
+        setPayRef(r.reference || '')
+        setPayStatus('waiting')
+        setShowPayTimer(true)
       } else {
+        setShowPayTimer(false)
         window.location.href = r.authorization_url
       }
-    } catch (e) { setPayErr(e.message); setShowPayTimer(false); setBusy(false) }
+    } catch (e) { setPayErr(e.message); setShowPayTimer(false); setPayStatus(null); setBusy(false) }
   }
 
   useEffect(() => {
-    if (!showPayTimer || payTimer <= 0) return
+    if (!showPayTimer || payStatus !== 'waiting' || payTimer <= 0) return
     const interval = setInterval(() => {
       setPayTimer((t) => t - 1)
     }, 1000)
     return () => clearInterval(interval)
-  }, [showPayTimer, payTimer])
+  }, [showPayTimer, payStatus, payTimer])
+
+  useEffect(() => {
+    if (payStatus === 'waiting' && payTimer <= 0) { setPayStatus('failed'); setBusy(false) }
+  }, [payTimer, payStatus])
+
+  // Poll payment status while waiting for M-Pesa confirmation
+  useEffect(() => {
+    if (payStatus !== 'waiting' || !payRef) return
+    const t = setInterval(async () => {
+      try {
+        const v = await api(`/academy/payments/verify/?reference=${encodeURIComponent(payRef)}`)
+        if (v.status === 'success') {
+          setPayStatus('confirmed'); setBusy(false)
+          setTimeout(() => { setShowPayTimer(false); setPayStatus(null); load() }, 3000)
+        } else if (v.status === 'failed') {
+          setPayStatus('failed'); setBusy(false)
+        }
+      } catch { /* keep polling */ }
+    }, 3000)
+    return () => clearInterval(t)
+  }, [payStatus, payRef, load])
   async function complete(id) {
     setBusy(true)
     try {
@@ -579,16 +625,7 @@ export default function Learn() {
           <p className="mt-2 text-zinc-700">Course fee: <b>KES {Number(c.price).toLocaleString('en-KE')}</b>. {content.payments.note}</p>
           {c.payment_plan && <p className="mt-2 whitespace-pre-line text-sm text-zinc-600">{c.payment_plan}</p>}
           {payErr && <p role="alert" className="mt-3 text-sm font-semibold text-red-600">{payErr}</p>}
-          {showPayTimer && (
-            <div className="mt-4 rounded-xl bg-brand-grad/10 border border-brand-cyan/30 p-4 text-center backdrop-blur-sm">
-              <div className="flex items-center justify-center gap-2 mb-2">
-                <div className="w-2 h-2 rounded-full bg-brand-cyan animate-pulse"></div>
-                <p className="text-sm font-semibold text-zinc-800">M-Pesa STK Push sent to your phone</p>
-              </div>
-              <p className="mt-1 text-3xl font-extrabold text-brand-cyan">{payTimer}s</p>
-              <p className="mt-1 text-xs text-zinc-600">Enter your M-Pesa PIN when prompted</p>
-            </div>
-          )}
+          {showPayTimer && <PayStatusCard status={payStatus} seconds={payTimer} />}
           <div className="mt-5">
             <label className="block text-sm font-semibold mb-2">M-Pesa Phone Number</label>
             <input
@@ -678,7 +715,7 @@ export default function Learn() {
             <QuizBox slug={slug} info={d.quiz} reload={load} />
             <ProjectBox key={d.project?.status} slug={slug} course={c} project={d.project} reload={load} />
             <RatingsBox slug={slug} canRate={!d.locked} />
-            <CertBox slug={slug} data={d} pay={pay} busy={busy} reload={load} user={user} content={content} showPayTimer={showPayTimer} payTimer={payTimer} />
+            <CertBox slug={slug} data={d} pay={pay} busy={busy} reload={load} user={user} content={content} showPayTimer={showPayTimer} payTimer={payTimer} payStatus={payStatus} />
             {payErr && <p role="alert" className="text-sm font-semibold text-red-600">{payErr}</p>}
           </>}
           {d.next_course && d.certificate.code && (
