@@ -411,10 +411,10 @@ function CertBox({ slug, data, pay, busy, reload, user, content, showPayTimer, p
         <div className="mt-4 rounded-xl bg-brand-grad/10 border border-brand-cyan/30 p-4 text-center backdrop-blur-sm">
           <div className="flex items-center justify-center gap-2 mb-2">
             <div className="w-2 h-2 rounded-full bg-brand-cyan animate-pulse"></div>
-            <p className="text-sm font-semibold text-zinc-800">Waiting for payment confirmation…</p>
+            <p className="text-sm font-semibold text-zinc-800">M-Pesa STK Push sent to your phone</p>
           </div>
           <p className="mt-1 text-3xl font-extrabold text-brand-cyan">{payTimer}s</p>
-          <p className="mt-1 text-xs text-zinc-600">Enter your M-Pesa PIN on your phone</p>
+          <p className="mt-1 text-xs text-zinc-600">Enter your M-Pesa PIN when prompted</p>
         </div>
       )}
       <div className="mt-5 flex flex-wrap gap-3">
@@ -483,7 +483,8 @@ export default function Learn() {
       }
       const r = await api('/academy/payments/checkout/', { method: 'POST', body })
       if (method === 'mpesa') {
-        alert(r.message || 'Check your phone and enter your M-Pesa PIN.')
+        // STK Push sent - timer will show status
+        setPayErr('')
       } else {
         window.location.href = r.authorization_url
       }
@@ -582,10 +583,10 @@ export default function Learn() {
             <div className="mt-4 rounded-xl bg-brand-grad/10 border border-brand-cyan/30 p-4 text-center backdrop-blur-sm">
               <div className="flex items-center justify-center gap-2 mb-2">
                 <div className="w-2 h-2 rounded-full bg-brand-cyan animate-pulse"></div>
-                <p className="text-sm font-semibold text-zinc-800">Waiting for payment confirmation…</p>
+                <p className="text-sm font-semibold text-zinc-800">M-Pesa STK Push sent to your phone</p>
               </div>
               <p className="mt-1 text-3xl font-extrabold text-brand-cyan">{payTimer}s</p>
-              <p className="mt-1 text-xs text-zinc-600">Enter your M-Pesa PIN on your phone</p>
+              <p className="mt-1 text-xs text-zinc-600">Enter your M-Pesa PIN when prompted</p>
             </div>
           )}
           <div className="mt-5">
