@@ -312,7 +312,7 @@ function ProjectBox({ slug, course, project, reload }) {
   )
 }
 
-function CertBox({ slug, data, pay, busy, reload, user, content }) {
+function CertBox({ slug, data, pay, busy, reload, user, content, showPayTimer, payTimer }) {
   const c = data.certificate
   const [err, setErr] = useState('')
   const [certCode, setCertCode] = useState(null)
@@ -405,6 +405,16 @@ function CertBox({ slug, data, pay, busy, reload, user, content }) {
             onChange={(e) => setMpesaPhone(e.target.value)}
             className="w-full rounded-xl border border-zinc-300 px-4 py-3 text-sm"
           />
+        </div>
+      )}
+      {showPayTimer && (
+        <div className="mt-4 rounded-xl bg-brand-grad/10 border border-brand-cyan/30 p-4 text-center backdrop-blur-sm">
+          <div className="flex items-center justify-center gap-2 mb-2">
+            <div className="w-2 h-2 rounded-full bg-brand-cyan animate-pulse"></div>
+            <p className="text-sm font-semibold text-zinc-800">Waiting for payment confirmation…</p>
+          </div>
+          <p className="mt-1 text-3xl font-extrabold text-brand-cyan">{payTimer}s</p>
+          <p className="mt-1 text-xs text-zinc-600">Enter your M-Pesa PIN on your phone</p>
         </div>
       )}
       <div className="mt-5 flex flex-wrap gap-3">
@@ -569,10 +579,13 @@ export default function Learn() {
           {c.payment_plan && <p className="mt-2 whitespace-pre-line text-sm text-zinc-600">{c.payment_plan}</p>}
           {payErr && <p role="alert" className="mt-3 text-sm font-semibold text-red-600">{payErr}</p>}
           {showPayTimer && (
-            <div className="mt-4 rounded-xl bg-amber-50 border border-amber-200 p-4 text-center">
-              <p className="text-sm font-semibold text-amber-800">Waiting for payment confirmation…</p>
-              <p className="mt-1 text-2xl font-extrabold text-amber-600">{payTimer}s</p>
-              <p className="mt-1 text-xs text-amber-700">Enter your M-Pesa PIN on your phone</p>
+            <div className="mt-4 rounded-xl bg-brand-grad/10 border border-brand-cyan/30 p-4 text-center backdrop-blur-sm">
+              <div className="flex items-center justify-center gap-2 mb-2">
+                <div className="w-2 h-2 rounded-full bg-brand-cyan animate-pulse"></div>
+                <p className="text-sm font-semibold text-zinc-800">Waiting for payment confirmation…</p>
+              </div>
+              <p className="mt-1 text-3xl font-extrabold text-brand-cyan">{payTimer}s</p>
+              <p className="mt-1 text-xs text-zinc-600">Enter your M-Pesa PIN on your phone</p>
             </div>
           )}
           <div className="mt-5">
@@ -664,7 +677,7 @@ export default function Learn() {
             <QuizBox slug={slug} info={d.quiz} reload={load} />
             <ProjectBox key={d.project?.status} slug={slug} course={c} project={d.project} reload={load} />
             <RatingsBox slug={slug} canRate={!d.locked} />
-            <CertBox slug={slug} data={d} pay={pay} busy={busy} reload={load} user={user} content={content} />
+            <CertBox slug={slug} data={d} pay={pay} busy={busy} reload={load} user={user} content={content} showPayTimer={showPayTimer} payTimer={payTimer} />
             {payErr && <p role="alert" className="text-sm font-semibold text-red-600">{payErr}</p>}
           </>}
           {d.next_course && d.certificate.code && (
