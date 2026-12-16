@@ -396,8 +396,28 @@ function CertBox({ slug, data, pay, busy, reload, user, content }) {
       <div className="mt-5 flex flex-wrap gap-3">
         {c.fee > 0 && !c.fee_paid && (
           <div className="flex flex-wrap gap-2">
-            <button onClick={() => pay('certificate', 'mpesa')} disabled={busy} className="btn-grad">M-Pesa STK Push</button>
-            <button onClick={() => pay('certificate', 'paystack')} disabled={busy} className="btn-light">Paystack</button>
+            <button onClick={() => pay('certificate', 'mpesa')} disabled={busy} className="btn-grad relative">
+              <div className="flex items-center justify-center gap-2">
+                <div className="w-6 h-6 rounded-full bg-white flex items-center justify-center">
+                  <span className="text-xs font-bold text-green-600">M</span>
+                </div>
+                <div className="text-left">
+                  <div className="font-bold text-sm">M-Pesa STK Push</div>
+                  <div className="text-xs opacity-80">Prompt on phone</div>
+                </div>
+              </div>
+            </button>
+            <button onClick={() => pay('certificate', 'paystack')} disabled={busy} className="btn-light relative">
+              <div className="flex items-center justify-center gap-2">
+                <div className="w-6 h-6 rounded-full bg-blue-600 flex items-center justify-center">
+                  <span className="text-xs font-bold text-white">P</span>
+                </div>
+                <div className="text-left">
+                  <div className="font-bold text-sm">Paystack</div>
+                  <div className="text-xs text-zinc-500">Card / M-Pesa</div>
+                </div>
+              </div>
+            </button>
           </div>
         )}
         <button onClick={claim} disabled={!c.eligible} className="btn-dark">Get my certificate</button>
@@ -415,6 +435,8 @@ export default function Learn() {
   const [cur, setCur] = useState(null)
   const [busy, setBusy] = useState(false)
   const [payErr, setPayErr] = useState('')
+  const [payTimer, setPayTimer] = useState(30)
+  const [showPayTimer, setShowPayTimer] = useState(false)
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('darkMode') === 'true')
   const [showConfetti, setShowConfetti] = useState(false)
   useSEO(d?.course.name || 'Learn', '', 'https://academy.techiveitsolution.co.ke/learn/' + slug, '/logo.png', true)
@@ -432,7 +454,7 @@ export default function Learn() {
   }, [darkMode])
 
   async function pay(purpose, method = 'paystack') {
-    setBusy(true); setPayErr('')
+    setBusy(true); setPayErr(''); setPayTimer(30); setShowPayTimer(true)
     try {
       const r = await api('/academy/payments/checkout/', { method: 'POST', body: { course: slug, purpose, method } })
       if (method === 'mpesa') {
@@ -440,8 +462,16 @@ export default function Learn() {
       } else {
         window.location.href = r.authorization_url
       }
-    } catch (e) { setPayErr(e.message); setBusy(false) }
+    } catch (e) { setPayErr(e.message); setShowPayTimer(false); setBusy(false) }
   }
+
+  useEffect(() => {
+    if (!showPayTimer || payTimer <= 0) return
+    const interval = setInterval(() => {
+      setPayTimer((t) => t - 1)
+    }, 1000)
+    return () => clearInterval(interval)
+  }, [showPayTimer, payTimer])
   async function complete(id) {
     setBusy(true)
     try {
@@ -523,12 +553,35 @@ export default function Learn() {
           <p className="mt-2 text-zinc-700">Course fee: <b>KES {Number(c.price).toLocaleString('en-KE')}</b>. {content.payments.note}</p>
           {c.payment_plan && <p className="mt-2 whitespace-pre-line text-sm text-zinc-600">{c.payment_plan}</p>}
           {payErr && <p role="alert" className="mt-3 text-sm font-semibold text-red-600">{payErr}</p>}
+          {showPayTimer && (
+            <div className="mt-4 rounded-xl bg-amber-50 border border-amber-200 p-4 text-center">
+              <p className="text-sm font-semibold text-amber-800">Waiting for payment confirmation…</p>
+              <p className="mt-1 text-2xl font-extrabold text-amber-600">{payTimer}s</p>
+              <p className="mt-1 text-xs text-amber-700">Enter your M-Pesa PIN on your phone</p>
+            </div>
+          )}
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
-            <button onClick={() => pay('enrollment', 'mpesa')} disabled={busy} className="btn-grad !py-3">
-              {busy ? 'Sending…' : 'M-Pesa STK Push'}
+            <button onClick={() => pay('enrollment', 'mpesa')} disabled={busy} className="btn-grad !py-3 relative">
+              <div className="flex items-center justify-center gap-2">
+                <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center">
+                  <span className="text-xs font-bold text-green-600">M</span>
+                </div>
+                <div className="text-left">
+                  <div className="font-bold">M-Pesa STK Push</div>
+                  <div className="text-xs opacity-80">Prompt on phone</div>
+                </div>
+              </div>
             </button>
-            <button onClick={() => pay('enrollment', 'paystack')} disabled={busy} className="btn-light !py-3">
-              {busy ? 'Opening…' : 'Paystack (Card/M-Pesa)'}
+            <button onClick={() => pay('enrollment', 'paystack')} disabled={busy} className="btn-light !py-3 relative">
+              <div className="flex items-center justify-center gap-2">
+                <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center">
+                  <span className="text-xs font-bold text-white">P</span>
+                </div>
+                <div className="text-left">
+                  <div className="font-bold">Paystack</div>
+                  <div className="text-xs text-zinc-500">Card / M-Pesa</div>
+                </div>
+              </div>
             </button>
           </div>
           <p className="mt-3 text-xs text-zinc-500">M-Pesa: Enter your PIN on your phone when prompted. Paystack: Redirected to Paystack for card or M-Pesa.</p>
