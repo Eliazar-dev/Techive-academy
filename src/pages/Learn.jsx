@@ -318,7 +318,9 @@ function CertBox({ slug, data, pay, busy, reload, user, content }) {
   const [certCode, setCertCode] = useState(null)
   const [downloading, setDownloading] = useState(false)
   const [emailing, setEmailing] = useState(false)
+  const [mpesaPhone, setMpesaPhone] = useState('')
   const claim = async () => { setErr(''); try { await api(`/academy/certificate/${slug}/`, { method: 'POST' }); reload() } catch (e) { setErr(e.message) } }
+  const payCert = async (method) => { await pay('certificate', method, mpesaPhone) }
   // Fetch certificate code when certificate is issued
   useEffect(() => {
     if (c.code) {
@@ -393,10 +395,22 @@ function CertBox({ slug, data, pay, busy, reload, user, content }) {
       <h2 className="flex items-center gap-2 text-xl font-extrabold"><Award className="text-brand-violet" />Your certificate</h2>
       <ul className="mt-4 space-y-2 text-sm">{steps.map(([t, ok]) => <li key={t} className="flex items-center gap-2">{ok ? <CheckCircle2 size={18} className="text-emerald-500" /> : <Circle size={18} className="text-zinc-300" />}{t}</li>)}</ul>
       {err && <p role="alert" className="mt-3 text-sm text-red-600">{err}</p>}
+      {c.fee > 0 && !c.fee_paid && (
+        <div className="mt-4">
+          <label className="block text-sm font-semibold mb-2">M-Pesa Phone Number</label>
+          <input
+            type="tel"
+            placeholder="0712 345 678 or 254712345678"
+            value={mpesaPhone}
+            onChange={(e) => setMpesaPhone(e.target.value)}
+            className="w-full rounded-xl border border-zinc-300 px-4 py-3 text-sm"
+          />
+        </div>
+      )}
       <div className="mt-5 flex flex-wrap gap-3">
         {c.fee > 0 && !c.fee_paid && (
           <div className="flex flex-wrap gap-2">
-            <button onClick={() => pay('certificate', 'mpesa')} disabled={busy} className="btn-grad relative">
+            <button onClick={() => payCert('mpesa')} disabled={busy || !mpesaPhone} className="btn-grad relative">
               <div className="flex items-center justify-center gap-2">
                 <img src="/mpesa-logo.png" alt="M-Pesa" className="h-8 w-auto" />
                 <div className="text-left">
@@ -405,7 +419,7 @@ function CertBox({ slug, data, pay, busy, reload, user, content }) {
                 </div>
               </div>
             </button>
-            <button onClick={() => pay('certificate', 'paystack')} disabled={busy} className="btn-light relative">
+            <button onClick={() => payCert('paystack')} disabled={busy} className="btn-light relative">
               <div className="flex items-center justify-center gap-2">
                 <img src="/paystack-logo.png" alt="Paystack" className="h-8 w-auto" />
                 <div className="text-left">
@@ -433,6 +447,7 @@ export default function Learn() {
   const [payErr, setPayErr] = useState('')
   const [payTimer, setPayTimer] = useState(30)
   const [showPayTimer, setShowPayTimer] = useState(false)
+  const [mpesaPhone, setMpesaPhone] = useState('')
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('darkMode') === 'true')
   const [showConfetti, setShowConfetti] = useState(false)
   useSEO(d?.course.name || 'Learn', '', 'https://academy.techiveitsolution.co.ke/learn/' + slug, '/logo.png', true)
@@ -449,10 +464,14 @@ export default function Learn() {
     localStorage.setItem('darkMode', darkMode.toString())
   }, [darkMode])
 
-  async function pay(purpose, method = 'paystack') {
+  async function pay(purpose, method = 'paystack', phone = '') {
     setBusy(true); setPayErr(''); setPayTimer(30); setShowPayTimer(true)
     try {
-      const r = await api('/academy/payments/checkout/', { method: 'POST', body: { course: slug, purpose, method } })
+      const body = { course: slug, purpose, method }
+      if (method === 'mpesa' && phone) {
+        body.phone = phone
+      }
+      const r = await api('/academy/payments/checkout/', { method: 'POST', body })
       if (method === 'mpesa') {
         alert(r.message || 'Check your phone and enter your M-Pesa PIN.')
       } else {
@@ -556,8 +575,18 @@ export default function Learn() {
               <p className="mt-1 text-xs text-amber-700">Enter your M-Pesa PIN on your phone</p>
             </div>
           )}
+          <div className="mt-5">
+            <label className="block text-sm font-semibold mb-2">M-Pesa Phone Number</label>
+            <input
+              type="tel"
+              placeholder="0712 345 678 or 254712345678"
+              value={mpesaPhone}
+              onChange={(e) => setMpesaPhone(e.target.value)}
+              className="w-full rounded-xl border border-zinc-300 px-4 py-3 text-sm mb-3"
+            />
+          </div>
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
-            <button onClick={() => pay('enrollment', 'mpesa')} disabled={busy} className="btn-grad !py-3 relative">
+            <button onClick={() => pay('enrollment', 'mpesa', mpesaPhone)} disabled={busy || !mpesaPhone} className="btn-grad !py-3 relative">
               <div className="flex items-center justify-center gap-3">
                 <img src="/mpesa-logo.png" alt="M-Pesa" className="h-10 w-auto" />
                 <div className="text-left">
@@ -576,7 +605,7 @@ export default function Learn() {
               </div>
             </button>
           </div>
-          <p className="mt-3 text-xs text-zinc-500">M-Pesa: Enter your PIN on your phone when prompted. Paystack: Redirected to Paystack for card or M-Pesa.</p>
+          <p className="mt-3 text-xs text-zinc-500">M-Pesa: Enter your phone number, then enter PIN on your phone when prompted. Paystack: Redirected to Paystack for card or M-Pesa.</p>
         </div>
       )}
 
