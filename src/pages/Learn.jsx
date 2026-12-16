@@ -412,7 +412,7 @@ function CertBox({ slug, data, pay, busy, reload, user, content }) {
           <div className="flex flex-wrap gap-2">
             <button onClick={() => payCert('mpesa')} disabled={busy || !mpesaPhone} className="btn-grad relative">
               <div className="flex items-center justify-center gap-2">
-                <img src="/mpesa-logo.png" alt="M-Pesa" className="h-8 w-auto" />
+                <img src="https://res.cloudinary.com/gfiqfk7x/image/upload/v1797437784/mpesa_logo_q6fgxl.jpg" alt="M-Pesa" className="h-8 w-auto" />
                 <div className="text-left">
                   <div className="font-bold text-sm">M-Pesa STK Push</div>
                   <div className="text-xs opacity-80">Prompt on phone</div>
@@ -421,7 +421,7 @@ function CertBox({ slug, data, pay, busy, reload, user, content }) {
             </button>
             <button onClick={() => payCert('paystack')} disabled={busy} className="btn-light relative">
               <div className="flex items-center justify-center gap-2">
-                <img src="/paystack-logo.png" alt="Paystack" className="h-8 w-auto" />
+                <img src="https://res.cloudinary.com/gfiqfk7x/image/upload/v1797437894/paystack_logo_bulhun.png" alt="Paystack" className="h-8 w-auto" />
                 <div className="text-left">
                   <div className="font-bold text-sm">Paystack</div>
                   <div className="text-xs text-zinc-500">Card / M-Pesa</div>
@@ -588,7 +588,7 @@ export default function Learn() {
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
             <button onClick={() => pay('enrollment', 'mpesa', mpesaPhone)} disabled={busy || !mpesaPhone} className="btn-grad !py-3 relative">
               <div className="flex items-center justify-center gap-3">
-                <img src="/mpesa-logo.png" alt="M-Pesa" className="h-10 w-auto" />
+                <img src="https://res.cloudinary.com/gfiqfk7x/image/upload/v1797437784/mpesa_logo_q6fgxl.jpg" alt="M-Pesa" className="h-10 w-auto" />
                 <div className="text-left">
                   <div className="font-bold">M-Pesa STK Push</div>
                   <div className="text-xs opacity-80">Prompt on phone</div>
@@ -597,7 +597,7 @@ export default function Learn() {
             </button>
             <button onClick={() => pay('enrollment', 'paystack')} disabled={busy} className="btn-light !py-3 relative">
               <div className="flex items-center justify-center gap-3">
-                <img src="/paystack-logo.png" alt="Paystack" className="h-10 w-auto" />
+                <img src="https://res.cloudinary.com/gfiqfk7x/image/upload/v1797437894/paystack_logo_bulhun.png" alt="Paystack" className="h-10 w-auto" />
                 <div className="text-left">
                   <div className="font-bold">Paystack</div>
                   <div className="text-xs text-zinc-500">Card / M-Pesa</div>
