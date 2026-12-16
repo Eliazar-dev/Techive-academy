@@ -394,7 +394,12 @@ function CertBox({ slug, data, pay, busy, reload, user, content }) {
       <ul className="mt-4 space-y-2 text-sm">{steps.map(([t, ok]) => <li key={t} className="flex items-center gap-2">{ok ? <CheckCircle2 size={18} className="text-emerald-500" /> : <Circle size={18} className="text-zinc-300" />}{t}</li>)}</ul>
       {err && <p role="alert" className="mt-3 text-sm text-red-600">{err}</p>}
       <div className="mt-5 flex flex-wrap gap-3">
-        {c.fee > 0 && !c.fee_paid && <button onClick={() => pay('certificate')} disabled={busy} className="btn-grad">{busy ? 'Opening Paystack…' : `Pay KES ${c.fee} for certificate`}</button>}
+        {c.fee > 0 && !c.fee_paid && (
+          <div className="flex flex-wrap gap-2">
+            <button onClick={() => pay('certificate', 'mpesa')} disabled={busy} className="btn-grad">M-Pesa STK Push</button>
+            <button onClick={() => pay('certificate', 'paystack')} disabled={busy} className="btn-light">Paystack</button>
+          </div>
+        )}
         <button onClick={claim} disabled={!c.eligible} className="btn-dark">Get my certificate</button>
       </div>
     </section>
@@ -426,9 +431,16 @@ export default function Learn() {
     localStorage.setItem('darkMode', darkMode.toString())
   }, [darkMode])
 
-  async function pay(purpose) {
+  async function pay(purpose, method = 'paystack') {
     setBusy(true); setPayErr('')
-    try { const r = await api('/academy/payments/checkout/', { method: 'POST', body: { course: slug, purpose } }); window.location.href = r.authorization_url } catch (e) { setPayErr(e.message); setBusy(false) }
+    try {
+      const r = await api('/academy/payments/checkout/', { method: 'POST', body: { course: slug, purpose, method } })
+      if (method === 'mpesa') {
+        alert(r.message || 'Check your phone and enter your M-Pesa PIN.')
+      } else {
+        window.location.href = r.authorization_url
+      }
+    } catch (e) { setPayErr(e.message); setBusy(false) }
   }
   async function complete(id) {
     setBusy(true)
@@ -511,7 +523,15 @@ export default function Learn() {
           <p className="mt-2 text-zinc-700">Course fee: <b>KES {Number(c.price).toLocaleString('en-KE')}</b>. {content.payments.note}</p>
           {c.payment_plan && <p className="mt-2 whitespace-pre-line text-sm text-zinc-600">{c.payment_plan}</p>}
           {payErr && <p role="alert" className="mt-3 text-sm font-semibold text-red-600">{payErr}</p>}
-          <button onClick={() => pay('enrollment')} disabled={busy} className="btn-grad mt-5">{busy ? 'Opening Paystack…' : `Pay KES ${Number(c.price).toLocaleString('en-KE')}`}</button>
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            <button onClick={() => pay('enrollment', 'mpesa')} disabled={busy} className="btn-grad !py-3">
+              {busy ? 'Sending…' : 'M-Pesa STK Push'}
+            </button>
+            <button onClick={() => pay('enrollment', 'paystack')} disabled={busy} className="btn-light !py-3">
+              {busy ? 'Opening…' : 'Paystack (Card/M-Pesa)'}
+            </button>
+          </div>
+          <p className="mt-3 text-xs text-zinc-500">M-Pesa: Enter your PIN on your phone when prompted. Paystack: Redirected to Paystack for card or M-Pesa.</p>
         </div>
       )}
 
