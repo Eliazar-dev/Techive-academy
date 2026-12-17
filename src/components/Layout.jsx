@@ -5,7 +5,10 @@ import { useAuth } from '../lib/auth'
 import { useContent } from '../lib/content'
 import { Avatar } from './ui'
 import Floaters from './Floaters'
+import HiveClashModal from './HiveClashModal'
 import { MAIN_SITE } from '../data'
+
+const HIVECLASH_URL = 'https://hiveclash.techiveitsolution.co.ke'
 
 export default function Layout() {
   const { user, logout } = useAuth()
@@ -27,6 +30,7 @@ export default function Layout() {
             {user && <NavLink to="/dashboard" className={link}>My learning</NavLink>}
             {user?.is_tutor && <NavLink to="/tutor" className={link}>Tutor</NavLink>}
             <NavLink to="/verify" className={link}>Verify certificate</NavLink>
+            <a href={HIVECLASH_URL} target="_blank" rel="noopener noreferrer" className="rounded-full bg-brand-grad px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:opacity-90">HiveClash</a>
             <a href={MAIN_SITE} className="rounded-full px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-100">Techive IT</a>
           </nav>
           <div className="hidden items-center gap-3 md:flex">
@@ -42,6 +46,7 @@ export default function Layout() {
             {user && <NavLink to="/profile" className={link} onClick={() => setOpen(false)}>Profile</NavLink>}
             {user?.is_tutor && <NavLink to="/tutor" className={link} onClick={() => setOpen(false)}>Tutor</NavLink>}
             <NavLink to="/verify" className={link} onClick={() => setOpen(false)}>Verify certificate</NavLink>
+            <a href={HIVECLASH_URL} target="_blank" rel="noopener noreferrer" className="btn-grad mt-1" onClick={() => setOpen(false)}>HiveClash contests</a>
             {user ? <button onClick={out} className="btn-light mt-2">Log out</button> : (
               <div className="mt-2 grid grid-cols-2 gap-2"><Link to="/auth" className="btn-light" onClick={() => setOpen(false)}>Log in</Link><Link to="/auth?mode=signup" className="btn-grad" onClick={() => setOpen(false)}>Register free</Link></div>)}
           </div>
@@ -68,6 +73,7 @@ export default function Layout() {
         </div>
       </footer>
       <Floaters />
+      <HiveClashModal />
     </div>
   )
 }
